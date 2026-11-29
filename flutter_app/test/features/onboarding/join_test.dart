@@ -123,7 +123,8 @@ void main() {
       // J3: 오늘 후보 중 두 번째 색.
       final color = today.candidates[1];
       await tester.tap(find.bySemanticsLabel(EselPaints.of(color).nameKo));
-      await tester.pump();
+      // 버튼 문구가 새 색 이름으로 굴러 바뀌는 240ms를 기다린다(모션 무드보드 B7).
+      await tester.pumpAndSettle();
       await tester.tap(find.textContaining('찍기'));
       await tester.pumpAndSettle();
       expect(find.text('첫 캔버스 2 / 4'), findsOneWidget);

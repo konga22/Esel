@@ -5,7 +5,9 @@ import '../../../../core/design/tokens.g.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/time/service_date.dart';
 import '../../../../core/ui/esel_button.dart';
+import '../../../../core/ui/esel_color_pick.dart';
 import '../../../../core/ui/esel_glass.dart';
+import '../../../../core/ui/esel_motion.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
 import '../../../../core/ui/esel_pressable.dart';
 import '../../../drafts/data/local_library.dart';
@@ -222,11 +224,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ).copyWith(height: 1.55),
         ),
         const SizedBox(height: 26),
-        for (final color in widget.candidates) ...[
+        for (final (i, color) in widget.candidates.indexed) ...[
           _ColorChoice(
             color: color,
             selected: color == picked,
             onTap: () => _c.selectColor(color),
+            index: i,
+            date: widget.today,
           ),
           const SizedBox(height: 10),
         ],
@@ -629,110 +633,161 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _buildDone(OnboardingDraft draft) {
     final issue = draft.issue!;
     final info = EselPaints.of(issue.color);
+    // 04 모션 07 올리기 · 첫 캔버스: 표지가 0.96배로 두 번 찍히고 호수가 Nº 000 → Nº 001로 넘어간다.
     return Scaffold(
       backgroundColor: const Color(0xFFD9D2C6),
-      body: LayoutBuilder(
-        builder: (context, box) {
-          final top = MediaQuery.paddingOf(context).top;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              CoverPreview(draft: issue, aspectRatio: null, chrome: false),
-              const _Shade(top: true, height: 340, opacity: 0.42),
-              const _Shade(top: false, height: 420, opacity: 0.7),
-              Positioned(
-                left: 20,
-                right: 20,
-                top: top + 4,
-                child: _MetaRow(
-                  left: 'ESEL',
-                  right: 'Nº 001 · 첫 캔버스 · ${widget.today.label}',
-                  fontSize: 12,
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: top + 30,
-                child: _Masthead(
-                  text: issue.masthead,
-                  width: box.maxWidth,
-                  max: 200,
-                  scale: issue.mastheadScale,
-                ),
-              ),
-              Positioned(
-                left: 20,
-                right: 20,
-                bottom: MediaQuery.paddingOf(context).bottom + 12,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '첫 캔버스를 축하해요',
-                      style: EselTypography.meta(color: Colors.white),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${issue.masthead}의 첫 호가\n오늘 팔레트에 올라갔어요.',
-                      style: EselTypography.heading(
-                        fontSize: 30,
-                        color: Colors.white,
+      body: EselPublishMoment(
+        builder: (context, clock) => LayoutBuilder(
+          builder: (context, box) {
+            final top = MediaQuery.paddingOf(context).top;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                EselStamp(
+                  clock: clock,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CoverPreview(
+                        draft: issue,
+                        aspectRatio: null,
+                        chrome: false,
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        EselPaintAsset(paint: issue.color, width: 56),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${info.nameKo} · 같은 색 ${draft.sameColorCount}명과 함께',
-                          style: EselTypography.label(color: Colors.white),
+                      const _Shade(top: true, height: 340, opacity: 0.42),
+                      const _Shade(top: false, height: 420, opacity: 0.7),
+                      Positioned(
+                        left: 20,
+                        right: 20,
+                        top: top + 4,
+                        child: _MetaRow(
+                          left: 'ESEL',
+                          rightLead: (style) => EselIssueRoll(
+                            key: const Key('first-issue-roll'),
+                            clock: clock,
+                            from: 'Nº 000',
+                            to: 'Nº 001',
+                            suffix: ' · 첫 캔버스 · ${widget.today.label}',
+                            style: style,
+                          ),
+                          right: 'Nº 001 · 첫 캔버스 · ${widget.today.label}',
+                          fontSize: 12,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    EselPressable(
-                      semanticsLabel: '오늘의 표지 보러 가기',
-                      onTap: widget.onOpenFeed,
-                      child: Container(
-                        height: EselSizes.button,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: EselColors.paper,
-                          borderRadius: BorderRadius.circular(
-                            EselSizes.button / 2,
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: top + 30,
+                        child: _Masthead(
+                          text: issue.masthead,
+                          width: box.maxWidth,
+                          max: 200,
+                          scale: issue.mastheadScale,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: MediaQuery.paddingOf(context).bottom + 12,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        '첫 캔버스를 축하해요',
+                        style: EselTypography.meta(color: Colors.white),
+                      ),
+                      const SizedBox(height: 8),
+                      // 모션 무드보드 N2: 축하 문구 아래로 오늘의 색 물감 한 획(폭죽 없음).
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            left: -10,
+                            bottom: -8,
+                            child: EselPaintStroke(
+                              key: const Key('first-canvas-stroke'),
+                              paint: Opacity(
+                                opacity: 0.8,
+                                child: Image.asset(
+                                  info.assetPath,
+                                  width: 236,
+                                  height: 40,
+                                  fit: BoxFit.fill,
+                                  excludeFromSemantics: true,
+                                  errorBuilder: (_, _, _) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${issue.masthead}의 첫 호가\n오늘 팔레트에 올라갔어요.',
+                            style: EselTypography.heading(
+                              fontSize: 30,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      EselFollowIn(
+                        index: 5,
+                        child: Row(
+                          children: [
+                            EselPaintAsset(paint: issue.color, width: 56),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${info.nameKo} · 같은 색 ${draft.sameColorCount}명과 함께',
+                              style: EselTypography.label(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      EselPressable(
+                        semanticsLabel: '오늘의 표지 보러 가기',
+                        onTap: widget.onOpenFeed,
+                        child: Container(
+                          height: EselSizes.button,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: EselColors.paper,
+                            borderRadius: BorderRadius.circular(
+                              EselSizes.button / 2,
+                            ),
+                          ),
+                          child: Text(
+                            '오늘의 표지 보러 가기',
+                            style: EselTypography.label(fontSize: 16),
                           ),
                         ),
-                        child: Text(
-                          '오늘의 표지 보러 가기',
-                          style: EselTypography.label(fontSize: 16),
-                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    EselPressable(
-                      semanticsLabel: '스케치북 보기',
-                      onTap: widget.onOpenMyMagazine,
-                      child: SizedBox(
-                        height: 48,
-                        child: Center(
-                          child: Text(
-                            '스케치북 보기',
-                            style: EselTypography.label(
-                              fontSize: 15,
-                              color: Colors.white,
+                      const SizedBox(height: 6),
+                      EselPressable(
+                        semanticsLabel: '스케치북 보기',
+                        onTap: widget.onOpenMyMagazine,
+                        child: SizedBox(
+                          height: 48,
+                          child: Center(
+                            child: Text(
+                              '스케치북 보기',
+                              style: EselTypography.label(
+                                fontSize: 15,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -828,85 +883,28 @@ class _ColorChoice extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// 04 모션 06 오늘의 색 짜내기의 순서(60ms 간격)와 날짜(그날 처음 한 번).
+  final int index;
+  final ServiceDate date;
+
   const _ColorChoice({
     required this.color,
     required this.selected,
     required this.onTap,
+    required this.index,
+    required this.date,
   });
 
+  /// 06 짜내기 + B7 체크를 합친 카드(core/ui/esel_color_pick.dart).
   @override
-  Widget build(BuildContext context) {
-    final info = EselPaints.of(color);
-    return Semantics(
-      selected: selected,
-      child: EselPressable(
-        semanticsLabel: info.nameKo,
-        onTap: onTap,
-        child: Container(
-          height: 92,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(EselRadius.colorPick),
-            border: Border.all(
-              color: selected ? EselColors.ink : EselColors.hairline,
-              width: selected ? 1.5 : 1,
-            ),
-            boxShadow: selected
-                ? const [
-                    BoxShadow(
-                      color: Color(0x14292A27),
-                      blurRadius: 18,
-                      offset: Offset(0, 6),
-                    ),
-                  ]
-                : null,
-          ),
-          child: ExcludeSemantics(
-            child: Row(
-              children: [
-                EselPaintAsset(paint: color, width: 120),
-                const SizedBox(width: 16),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      info.nameKo,
-                      style: EselTypography.label(fontSize: 18),
-                    ),
-                    Text(
-                      info.nameEn,
-                      style: EselTypography.name(
-                        fontSize: 16,
-                        color: EselColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: selected ? EselColors.ink : Colors.transparent,
-                  ),
-                  child: selected
-                      ? const Icon(
-                          Icons.check,
-                          size: 16,
-                          color: EselColors.paper,
-                        )
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => EselColorPickCard(
+    paint: color,
+    selected: selected,
+    onTap: onTap,
+    index: index,
+    date: date,
+    large: true,
+  );
 }
 
 class _FaceCard extends StatelessWidget {
@@ -1043,10 +1041,14 @@ class _MetaRow extends StatelessWidget {
   final String right;
   final double fontSize;
 
+  /// 오른쪽 글을 대신 그리는 호수 넘김(J7, 04 모션 07). 있으면 [right]는 쓰지 않는다.
+  final Widget Function(TextStyle style)? rightLead;
+
   const _MetaRow({
     required this.left,
     required this.right,
     required this.fontSize,
+    this.rightLead,
   });
 
   @override
@@ -1056,7 +1058,7 @@ class _MetaRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(left, style: style),
-        Text(right, style: style),
+        if (rightLead == null) Text(right, style: style) else rightLead!(style),
       ],
     );
   }

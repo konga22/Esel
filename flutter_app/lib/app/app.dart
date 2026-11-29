@@ -1,3 +1,6 @@
+import '../core/ui/esel_button.dart';
+import '../core/ui/esel_color_pick.dart';
+import '../core/ui/esel_motion.dart';
 import '../features/stand/domain/models/stand_shelf.dart';
 import '../features/drafts/domain/cover_draft.dart';
 import '../features/drafts/presentation/draft_library_screen.dart';
@@ -245,6 +248,7 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
           .copyWith(ownerId: auth.currentSession!.userId);
       await _sl.localLibrary!.save(cover);
       final issue = await _sl.todayController.publish(cover);
+      EselMoments.markPublished(_sl.todayController.today);
       final others = await _sl.standController
           .sameColorCount(_sl.todayController.today, issue.color)
           .catchError((Object _) => 0);
@@ -735,6 +739,7 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
           onClose: () => Navigator.pop(editorContext),
           onPublish: (value) async {
             await _sl.todayController.publish(value);
+            EselMoments.markPublished(_sl.todayController.today);
             _sl.feedController.load();
             _sl.magazineController.clear();
             if (editorContext.mounted) Navigator.pop(editorContext);
@@ -800,6 +805,11 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
           viewerId: session.userId,
           onMakeTodayIssue: () => setState(() => _currentTab = AppTab.publish),
           onSelectCover: (issue) => _openAuthorShelf(issue.ownerId),
+          // 검색 머리의 책갈피: 내 스케치북 저장함 탭으로.
+          onOpenSaved: () => setState(() {
+            _myTab = MyPageTab.saved;
+            _currentTab = AppTab.me;
+          }),
         );
 
       case AppTab.publish:
@@ -822,7 +832,12 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
           currentIssueCount: _issueCount,
           hasPublishedToday: _hasPublishedToday,
           candidates: today.candidates,
-          publish: today.publish,
+          publish: (draft) async {
+            final issue = await today.publish(draft);
+            // 04 모션 09: 팔레트 후보 색 방이 다음에 열릴 때 "같은 색 열림"을 한 번 보여 준다.
+            EselMoments.markPublished(today.today);
+            return issue;
+          },
           onPublishSuccess: (_) => _closeContentEditor(published: true),
           onClose: _closeContentEditor,
         );
@@ -927,23 +942,72 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
     _shareIssue(context, latest);
   }
 
+  /// 색 이름 + 로/으로(받침 없거나 ㄹ 받침이면 "로"). 예: 카멜로, 올리브로, 차콜로, 라일락으로.
+  static String _withRo(String word) {
+    final last = word.codeUnitAt(word.length - 1) - 0xAC00;
+    if (last < 0 || last > 11171) return '$word로';
+    final jong = last % 28;
+    return jong == 0 || jong == 8 ? '$word로' : '$word으로';
+  }
+
   Future<void> _chooseColor(BuildContext context) async {
     final today = _sl.todayController;
+    final locked = today.hasPublishedToday;
+    // 모션 무드보드 06 + B7을 합친 색 카드. 그날 처음 열면 물감이 짜여 나오고, 고르면 체크가
+    // 그려지며 그 물감이 한 번 더 짜여 나온다. 아래 버튼 문구는 고른 색으로 굴러 바뀐다.
+    var picked = today.myColor;
     final color = await showModalBottomSheet<EselPaint>(
       context: context,
       useSafeArea: true,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const ListTile(title: Text('오늘의 색')),
-          for (final paint in today.candidates)
-            ListTile(
-              title: Text(EselPaints.of(paint).nameKo),
-              leading: EselPaintAsset(paint: paint, width: 40),
-              enabled: !today.hasPublishedToday,
-              onTap: () => Navigator.pop(context, paint),
+      backgroundColor: EselColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(EselRadius.sheet),
+        ),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheet) {
+          final name = EselPaints.of(picked).nameKo;
+          return Padding(
+            key: const Key('today-color-sheet'),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${today.today.label} 오늘의 색',
+                  style: EselTypography.meta(fontSize: 12),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  locked ? '오늘은 이미 올렸어요' : '오늘은 어떤 색으로 입을까요?',
+                  style: EselTypography.heading(fontSize: 26),
+                ),
+                const SizedBox(height: 16),
+                for (final (i, paint) in today.candidates.indexed) ...[
+                  EselColorPickCard(
+                    key: ValueKey('today-color-${paint.name}'),
+                    paint: paint,
+                    selected: paint == picked,
+                    index: i,
+                    date: today.today,
+                    onTap: locked ? null : () => setSheet(() => picked = paint),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 4),
+                EselButton(
+                  key: const Key('today-color-confirm'),
+                  label: locked ? '내일 다시 고를 수 있어요' : '${_withRo(name)} 정하기',
+                  width: double.infinity,
+                  enabled: !locked,
+                  onTap: () => Navigator.pop(context, picked),
+                ),
+              ],
             ),
-        ],
+          );
+        },
       ),
     );
     if (color != null) today.pick(color);
@@ -1004,14 +1068,18 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
             AppTab.publish,
             context,
             width: 62,
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: const BoxDecoration(
-                color: EselColors.ink,
-                shape: BoxShape.circle,
+            // 모션 무드보드 B9: 캡슐은 제자리, 가운데 Ink 원만 0.92로 눌린다.
+            child: EselPressDepth(
+              scale: 0.92,
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  color: EselColors.ink,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.add, size: 22, color: EselColors.paper),
               ),
-              child: const Icon(Icons.add, size: 22, color: EselColors.paper),
             ),
           ),
           _buildCapsuleItem(

@@ -102,9 +102,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('팔레트'));
     await tester.pumpAndSettle();
+    // 팔레트 위에 검색 칸(11-29)이 있어 스크롤 영역이 둘이다. 사진 격자를 내린다.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('palette-cover-selin-2026-09-06')),
       180,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tester.tap(
       find.byKey(const ValueKey('palette-cover-selin-2026-09-06')),

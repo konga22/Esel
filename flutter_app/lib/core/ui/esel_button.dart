@@ -58,11 +58,21 @@ class EselButton extends StatelessWidget {
     final leadWidget =
         leading ?? (icon != null ? Icon(icon, size: 18, color: fg) : null);
 
+    // 모션 무드보드 B7·B8: 켜지고 꺼질 때 색이 200ms로 바뀌고, 문구가 바뀌면 위로 굴러 바뀐다(240ms).
+    final calm = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final labelText = Text(
+      label,
+      key: ValueKey(label),
+      textAlign: TextAlign.center,
+      style: EselTypography.label(fontSize: 15.0, color: fg),
+    );
     return EselPressable(
       onTap: enabled ? onTap : null,
       enabled: enabled,
       semanticsLabel: label,
-      child: Container(
+      child: AnimatedContainer(
+        duration: calm ? Duration.zero : const Duration(milliseconds: 200),
+        curve: EselMotion.easeOut,
         width: width,
         constraints: const BoxConstraints(minHeight: EselSizes.button),
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12),
@@ -77,11 +87,38 @@ class EselButton extends StatelessWidget {
           children: [
             if (leadWidget != null) ...[leadWidget, const SizedBox(width: 8.0)],
             Flexible(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: EselTypography.label(fontSize: 15.0, color: fg),
-              ),
+              child: calm
+                  ? labelText
+                  : ClipRect(
+                      child: AnimatedSwitcher(
+                        duration: EselMotion.issueRoll,
+                        switchInCurve: EselMotion.easeOut,
+                        switchOutCurve: EselMotion.easeOut,
+                        transitionBuilder: (child, animation) {
+                          final incoming = child.key == ValueKey(label);
+                          final offset = Tween<Offset>(
+                            begin: incoming
+                                ? const Offset(0, 1)
+                                : const Offset(0, -1),
+                            end: Offset.zero,
+                          ).animate(animation);
+                          // 나가는 문구는 빨리 흐려져 두 문구가 겹쳐 읽히지 않게 한다.
+                          return FadeTransition(
+                            opacity: CurvedAnimation(
+                              parent: animation,
+                              curve: incoming
+                                  ? const Interval(0.3, 1)
+                                  : const Interval(0.6, 1),
+                            ),
+                            child: SlideTransition(
+                              position: offset,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: labelText,
+                      ),
+                    ),
             ),
             if (trailing != null) ...[const SizedBox(width: 8.0), trailing!],
           ],

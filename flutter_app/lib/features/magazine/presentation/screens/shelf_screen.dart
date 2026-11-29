@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
 import '../../../../core/design/typography.dart';
+import '../../../../core/ui/esel_motion.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
 import '../../../drafts/domain/cover_draft.dart';
 import '../../../issue/domain/models/public_issue.dart';
@@ -308,10 +309,15 @@ class _ShelfScreenState extends State<ShelfScreen> {
                                 tooltip: '좋아요',
                                 onPressed: () => widget.reactionsController
                                     .toggleLike(issue.id),
-                                icon: Icon(
-                                  widget.reactionsController.isLiked(issue.id)
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
+                                icon: EselFillPop(
+                                  filled: widget.reactionsController.isLiked(
+                                    issue.id,
+                                  ),
+                                  child: Icon(
+                                    widget.reactionsController.isLiked(issue.id)
+                                        ? Icons.favorite
+                                        : Icons.favorite_border,
+                                  ),
                                 ),
                               ),
                               IconButton(
@@ -326,12 +332,17 @@ class _ShelfScreenState extends State<ShelfScreen> {
                                 tooltip: '저장',
                                 onPressed: () => widget.reactionsController
                                     .toggleScrap(issue.id),
-                                icon: Icon(
-                                  widget.reactionsController.isScrapped(
-                                        issue.id,
-                                      )
-                                      ? Icons.bookmark
-                                      : Icons.bookmark_border,
+                                icon: EselFillPop(
+                                  filled: widget.reactionsController.isScrapped(
+                                    issue.id,
+                                  ),
+                                  child: Icon(
+                                    widget.reactionsController.isScrapped(
+                                          issue.id,
+                                        )
+                                        ? Icons.bookmark
+                                        : Icons.bookmark_border,
+                                  ),
                                 ),
                               ),
                             ],

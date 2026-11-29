@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
+import '../../../../core/ui/esel_motion.dart';
 import '../../../../core/ui/esel_pressable.dart';
 import '../../../reactions/presentation/controllers/reactions_controller.dart';
 import '../../domain/models/public_issue.dart';
@@ -321,9 +322,9 @@ class _IssueBottomSheetState extends State<IssueBottomSheet> {
           children: [
             EselPressable(
               onTap: () => widget.reactionsController.toggleLike(_issue.id),
-              child: AnimatedScale(
-                scale: isLiked ? 1.15 : 1.0,
-                duration: const Duration(milliseconds: 160),
+              // 04 모션 11: 채울 때만 0.85 → 1, 200ms. 커진 채로 두지 않는다.
+              child: EselFillPop(
+                filled: isLiked,
                 child: SizedBox(
                   width: 44,
                   height: 44,
@@ -340,10 +341,13 @@ class _IssueBottomSheetState extends State<IssueBottomSheet> {
               child: SizedBox(
                 width: 44,
                 height: 44,
-                child: Icon(
-                  isScrapped ? Icons.bookmark : Icons.bookmark_border,
-                  color: isScrapped ? EselTokens.ink : EselTokens.ink,
-                  size: 24,
+                child: EselFillPop(
+                  filled: isScrapped,
+                  child: Icon(
+                    isScrapped ? Icons.bookmark : Icons.bookmark_border,
+                    color: isScrapped ? EselTokens.ink : EselTokens.ink,
+                    size: 24,
+                  ),
                 ),
               ),
             ),
@@ -432,7 +436,7 @@ class _IssueBottomSheetState extends State<IssueBottomSheet> {
           widget.isOwner
               ? '한 줄 (${widget.reactionsController.getOwnerStats(_issue.id).readerLineCount})'
               : '한 줄',
-          key:const Key('reader-lines-heading'),
+          key: const Key('reader-lines-heading'),
           style: EselTypography.labelLarge.copyWith(
             fontWeight: FontWeight.w600,
           ),

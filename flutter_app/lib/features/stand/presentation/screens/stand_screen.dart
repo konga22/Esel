@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_glass.dart';
+import '../../../../core/ui/esel_motion.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
 import '../../../issue/domain/models/public_issue.dart';
 import '../../../issue/presentation/canvas_photo.dart';
@@ -19,6 +20,10 @@ class StandScreen extends StatefulWidget {
   final String? viewerId;
   final void Function(PublicIssue) onSelectCover;
   final VoidCallback onMakeTodayIssue;
+
+  /// 검색 머리 오른쪽 책갈피: 내 스케치북의 저장함으로. 없으면 버튼을 두지 않는다.
+  final VoidCallback? onOpenSaved;
+
   const StandScreen({
     super.key,
     required this.controller,
@@ -26,6 +31,7 @@ class StandScreen extends StatefulWidget {
     this.viewerId,
     required this.onSelectCover,
     required this.onMakeTodayIssue,
+    this.onOpenSaved,
   });
   @override
   State<StandScreen> createState() => _StandScreenState();
@@ -34,6 +40,93 @@ class StandScreen extends StatefulWidget {
 class _StandScreenState extends State<StandScreen> {
   StandController get c => widget.controller;
   bool _fan = false;
+
+  /// 검색 머리에 쓴 글. 지금 받은 칸 중 사인이나 색 이름이 맞는 것만 남긴다(기기 안에서만).
+  final TextEditingController _search = TextEditingController();
+  String get _query => _search.text.trim().toLowerCase();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(PublicIssue issue) {
+    final q = _query;
+    if (q.isEmpty) return true;
+    final info = EselPaints.of(issue.color);
+    return issue.masthead.toLowerCase().contains(q) ||
+        info.nameKo.contains(q) ||
+        info.nameEn.toLowerCase().contains(q);
+  }
+
+  /// 인스타 탐색 탭의 검색 바처럼 격자 위에 한 줄: 검색 칸 + 저장함 책갈피.
+  Widget _searchHead() => Padding(
+    key: const Key('palette-search-head'),
+    padding: const EdgeInsets.fromLTRB(16, 6, 8, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 44,
+            child: TextField(
+              key: const Key('palette-search'),
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              style: EselTypography.body(fontSize: 15),
+              decoration: InputDecoration(
+                hintText: '사인이나 색 이름 검색',
+                hintStyle: EselTypography.body(
+                  fontSize: 15,
+                  color: EselColors.muted,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  size: 22,
+                  color: EselColors.muted,
+                ),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: '검색어 지우기',
+                        icon: const Icon(Icons.close, size: 20),
+                        onPressed: () => setState(_search.clear),
+                      ),
+                filled: true,
+                fillColor: EselColors.photo,
+                contentPadding: EdgeInsets.zero,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(EselRadius.pill),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (widget.onOpenSaved != null)
+          Semantics(
+            button: true,
+            label: '저장함',
+            excludeSemantics: true,
+            child: InkResponse(
+              key: const Key('palette-saved'),
+              onTap: widget.onOpenSaved,
+              radius: 24,
+              child: const SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(
+                  Icons.bookmark_border,
+                  size: 26,
+                  color: EselColors.ink,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 
   @override
   void initState() {
@@ -114,6 +207,7 @@ class _StandScreenState extends State<StandScreen> {
         MediaQuery.paddingOf(context).bottom,
       );
       final room = c.tab == PaletteTab.colors && c.selected != null;
+      _checkUnlock(room);
       return Scaffold(
         backgroundColor: EselColors.paper,
         // 부채 중심은 화면 전체가 아니라 이 화면이 실제로 받은 크기로 잡는다. 앱 위쪽에 오류 안내
@@ -124,29 +218,16 @@ class _StandScreenState extends State<StandScreen> {
               Positioned.fill(
                 child: Column(
                   children: [
-                    if (room) SafeArea(bottom: false, child: _roomHead()),
+                    // 색 방은 물감 머리, 추천·구독은 검색 머리(11-29). 사진 격자가 화면 맨 위에
+                    // 바로 붙지 않고 머리 아래에서 시작해 경계가 생긴다.
+                    SafeArea(
+                      bottom: false,
+                      child: room ? _roomHead() : _searchHead(),
+                    ),
                     Expanded(child: _content(room)),
                   ],
                 ),
               ),
-              if (!room)
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: 110,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x52000000), Color(0x00000000)],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               if (_fan) ..._fanLayer(context, box.biggest, capsuleBottom),
               if (!_fan)
                 Positioned(
@@ -176,6 +257,26 @@ class _StandScreenState extends State<StandScreen> {
     },
   );
 
+  /// 04 모션 09 같은 색 열림을 보여 줄 색 방. 오늘 올린 직후 처음 연 후보 색 방에서 한 번.
+  EselPaint? _unlockColor;
+
+  void _checkUnlock(bool room) {
+    if (_unlockColor != null || !room) return;
+    final color = c.selected!;
+    final shelf = c.shelf;
+    if (shelf == null || shelf.isPreview || shelf.color != color) return;
+    if (!widget.viewer.hasPublishedToday ||
+        !widget.viewer.candidates.contains(color)) {
+      return;
+    }
+    if (EselMoments.takeUnlock(widget.viewer.today)) _unlockColor = color;
+  }
+
+  bool get _unlocking =>
+      _unlockColor != null &&
+      c.tab == PaletteTab.colors &&
+      c.selected == _unlockColor;
+
   Widget _roomHead() {
     final color = c.selected!;
     final shelf = c.shelf;
@@ -185,7 +286,13 @@ class _StandScreenState extends State<StandScreen> {
         padding: const EdgeInsets.fromLTRB(12, 0, 18, 0),
         child: Row(
           children: [
-            EselPaintAsset(paint: color, width: 48),
+            // 같은 색 열림: 자물쇠가 빠지며 물감이 칠해진다(400ms).
+            EselUnlockPaint(
+              key: ValueKey('room-paint-${color.name}-$_unlocking'),
+              play: _unlocking,
+              paint: EselPaintAsset(paint: color, width: 48),
+              lock: const Icon(Icons.lock, size: 18, color: EselColors.ink),
+            ),
             const SizedBox(width: 6),
             Text(
               EselPaints.of(color).nameKo,
@@ -228,20 +335,29 @@ class _StandScreenState extends State<StandScreen> {
         ),
       );
     }
-    final tiles = c.tiles;
+    // 검색은 추천·구독 격자에만. 같은 색 잠금(P01)으로 받지 않은 칸은 검색해도 나오지 않는다.
+    final searching = !room && _query.isNotEmpty;
+    final tiles = searching ? c.tiles.where(_matches).toList() : c.tiles;
     return ListView(
       padding: const EdgeInsets.only(bottom: 180),
       children: [
+        if (room && _unlocking)
+          Padding(
+            key: const Key('palette-unlocked-note'),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              '올려서 같은 색 사진이 모두 펼쳐졌어요.',
+              style: EselTypography.body(fontSize: 13, color: EselColors.muted),
+            ),
+          ),
         if (tiles.isEmpty)
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              24,
-              room ? 24 : MediaQuery.paddingOf(context).top + 60,
-              24,
-              24,
-            ),
+            key: searching ? const Key('palette-search-empty') : null,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
             child: Text(
-              c.tab == PaletteTab.subscriptions
+              searching
+                  ? '‘${_search.text.trim()}’에 맞는 캔버스가 없어요. 다른 사인이나 색 이름으로 찾아보세요.'
+                  : c.tab == PaletteTab.subscriptions
                   ? '구독한 스케치북이 없어요. 스케치북에서 구독을 누르면 여기에 모여요.'
                   : '지금 볼 수 있는 캔버스가 없어요. 구독하거나 다른 색을 둘러보세요.',
             ),
@@ -378,7 +494,13 @@ class _StandScreenState extends State<StandScreen> {
         height: height,
         child: index >= items.length
             ? const SizedBox.shrink()
-            : _tile(items[index]),
+            // 같은 색 열림: 흐린 칸이 사진으로 12px 위로(300ms, 40ms 간격).
+            : EselTileRise(
+                key: ValueKey('rise-${items[index].id}-$_unlocking'),
+                play: _unlocking,
+                index: block * 5 + index,
+                child: _tile(items[index]),
+              ),
       );
       final columns = [
         Expanded(

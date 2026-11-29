@@ -199,6 +199,106 @@ void main() {
     });
   });
 
+  group('팔레트 검색 머리(11-29, 교수님 피드백 2 · 인스타 탐색 탭 참고)', () {
+    testWidgets('격자 위에 검색 칸과 저장함 책갈피가 있고, 격자는 그 아래에서 시작한다', (tester) async {
+      var saved = 0;
+      final stand = StandController(StandMockSource(library: () => library));
+      tester.view.physicalSize = const Size(480, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StandScreen(
+            controller: stand,
+            viewer: today.viewer,
+            viewerId: today.ownerId,
+            onSelectCover: (_) {},
+            onMakeTodayIssue: () {},
+            onOpenSaved: () => saved++,
+          ),
+        ),
+      );
+      await tester.pump();
+      final head = tester.getRect(find.byKey(const Key('palette-search-head')));
+      final firstTile = tester.getRect(
+        find.byKey(ValueKey('palette-cover-${stand.tiles.first.id}')),
+      );
+      expect(firstTile.top, greaterThanOrEqualTo(head.bottom));
+      expect(find.text('사인이나 색 이름 검색'), findsOneWidget);
+      // 저장함 책갈피는 누르는 영역 48.
+      final bookmark = tester.getSize(find.byKey(const Key('palette-saved')));
+      expect(bookmark.width, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(const Key('palette-saved')));
+      expect(saved, 1);
+    });
+
+    testWidgets('사인이나 색 이름으로 지금 격자를 걸러 낸다', (tester) async {
+      final stand = StandController(StandMockSource(library: () => library));
+      await pumpStand(tester, stand);
+      final all = stand.tiles;
+      expect(all.length, greaterThan(2));
+      final target = all.first;
+
+      // 사인으로.
+      await tester.enterText(
+        find.byKey(const Key('palette-search')),
+        target.masthead,
+      );
+      await tester.pump();
+      expect(
+        find.byKey(ValueKey('palette-cover-${target.id}')),
+        findsOneWidget,
+      );
+      for (final other in all.where(
+        (v) => !v.masthead.contains(target.masthead),
+      )) {
+        expect(find.byKey(ValueKey('palette-cover-${other.id}')), findsNothing);
+      }
+
+      // 색 이름(한글)으로.
+      final colorName = EselPaints.of(target.color).nameKo;
+      await tester.enterText(
+        find.byKey(const Key('palette-search')),
+        colorName,
+      );
+      await tester.pump();
+      for (final v in all) {
+        final hit = v.color == target.color || v.masthead.contains(colorName);
+        expect(
+          find.byKey(ValueKey('palette-cover-${v.id}')),
+          hit ? findsOneWidget : findsNothing,
+          reason: v.masthead,
+        );
+      }
+
+      // 맞는 것이 없으면 안내, 지우면 다시 전체.
+      await tester.enterText(find.byKey(const Key('palette-search')), 'zzzz');
+      await tester.pump();
+      expect(find.byKey(const Key('palette-search-empty')), findsOneWidget);
+      await tester.tap(find.byTooltip('검색어 지우기'));
+      await tester.pump();
+      expect(find.byKey(const Key('palette-search-empty')), findsNothing);
+      // 전체로 돌아오면 걸러 냈던 다른 칸도 다시 보인다(화면 안의 둘째 칸).
+      expect(
+        find.byKey(ValueKey('palette-cover-${all[1].id}')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('잠긴 후보 색은 검색해도 나오지 않는다(P01)', (tester) async {
+      final stand = StandController(StandMockSource(library: () => library));
+      await pumpStand(tester, stand);
+      // mara는 오늘 후보 색(카멜)이라 올리기 전에는 격자에 오지 않는다.
+      await tester.enterText(find.byKey(const Key('palette-search')), 'mara');
+      await tester.pump();
+      expect(find.byKey(const Key('palette-search-empty')), findsOneWidget);
+      expect(
+        stand.tiles.where((v) => today.candidates.contains(v.color)),
+        isEmpty,
+      );
+    });
+  });
+
   group('DEV-12 팔레트 · 같은 색 잠금(P01)', () {
     testWidgets('올리기 전에는 후보 3색 칩 모두에 자물쇠, 그 방은 3장과 흐린 책등', (tester) async {
       final stand = StandController(StandMockSource(library: () => library));

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
+import '../../../../core/ui/esel_motion.dart';
 import '../../../../core/ui/esel_pressable.dart';
 import '../../../issue/domain/models/public_issue.dart';
 import '../../../issue/presentation/issue_photo.dart';
@@ -423,28 +424,45 @@ class _SubscribePill extends StatelessWidget {
 
   const _SubscribePill({required this.subscribed, required this.onTap});
 
+  /// 모션 무드보드 B4 구독 버튼 늘어남: 흰 테두리 → 흰 채움, 폭이 글자에 맞춰 늘고
+  /// 글자는 겹쳐 바뀐다. 240ms in-out · 글자 120ms. 줄이면 제자리에서 바로 바뀐다.
   @override
   Widget build(BuildContext context) {
+    final calm = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    const fill = Duration(milliseconds: 240);
     return EselPressable(
       semanticsLabel: subscribed ? '구독 중' : '구독',
       onTap: onTap,
       child: SizedBox(
         height: 44,
         child: Center(
-          child: Container(
+          child: AnimatedContainer(
+            duration: calm ? Duration.zero : fill,
+            curve: EselMotion.inOut,
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: subscribed ? Colors.white : Colors.transparent,
+              color: subscribed ? Colors.white : const Color(0x00FFFFFF),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.white, width: 1.5),
             ),
-            child: Text(
-              subscribed ? '구독 중' : '구독',
-              style: EselTypography.label(
-                fontSize: 13,
-                color: subscribed ? EselColors.ink : Colors.white,
+            child: AnimatedSize(
+              duration: calm ? Duration.zero : fill,
+              curve: EselMotion.inOut,
+              child: AnimatedSwitcher(
+                duration: calm
+                    ? Duration.zero
+                    : const Duration(milliseconds: 120),
+                switchInCurve: EselMotion.easeOut,
+                child: Text(
+                  subscribed ? '구독 중' : '구독',
+                  key: ValueKey(subscribed),
+                  style: EselTypography.label(
+                    fontSize: 13,
+                    color: subscribed ? EselColors.ink : Colors.white,
+                  ),
+                ),
               ),
             ),
           ),
@@ -479,7 +497,14 @@ class _Stat extends StatelessWidget {
         child: SizedBox(
           width: 48,
           height: 48,
-          child: Icon(icon, size: 23, color: color),
+          // 스크랩은 모션 무드보드 B3(위에서 아래로 채움 + 글라스 알림),
+          // 하트는 04 모션 11(채울 때만 0.85 → 1).
+          child: label == '스크랩'
+              ? EselBookmarkFill(filled: selected == true, color: color)
+              : EselFillPop(
+                  filled: selected == true,
+                  child: Icon(icon, size: 23, color: color),
+                ),
         ),
       ),
     );
