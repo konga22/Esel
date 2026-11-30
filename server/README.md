@@ -273,4 +273,6 @@ npm run test:e2e
 npm run build
 ```
 
+`npm run test:e2e`는 개발 DB(`DATABASE_URL`, 보통 `esel`)를 쓰지 않습니다. 이름 끝에 `_e2e`를 붙인 전용 DB(예: `esel_e2e`)를 실행할 때마다 지우고 새로 만든 뒤 migration을 적용하고, 테스트는 그 DB에만 붙습니다(`test/e2e-database.ts`). 그래서 `docker compose`의 seed가 넣은 시연 데이터가 테스트에 섞이지 않고, 테스트 데이터도 시연 화면에 섞이지 않습니다. 같은 PostgreSQL에서 DB를 만들 수 있는 계정이 필요합니다(로컬 Docker와 CI의 `esel` 계정은 가능).
+
 `.env`는 커밋하지 않습니다. 개발 기본값은 `.env.example`에서 관리합니다.

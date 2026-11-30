@@ -70,7 +70,7 @@ flowchart LR
 | 하네스 검사 | 약속·규칙을 어겼는지, 루트 하네스와 맞는지 | `npm run check:server` | 아무것도(설치 없이 됨) |
 | 검사의 자체 테스트 | 검사가 맞게 잡는지 | `npm run test:harness` | 아무것도 |
 | 단위 테스트 | 규칙 함수 하나 | `npm test` | `npm install` |
-| API 테스트(e2e) | 실제 HTTP 요청과 DB | `npm run test:e2e` | `docker compose up -d postgres` |
+| API 테스트(e2e) | 실제 HTTP 요청과 DB | `npm run test:e2e` | `docker compose up -d postgres`. 개발 DB가 아니라 매번 새로 만드는 전용 DB(`esel_e2e`)를 쓴다 |
 | 빌드·린트 | 코드가 컴파일되고 깔끔한지 | `npm run build`, `npm run lint` | `npm install` |
 
 `test/contracts/`에는 합격 기준이 `it.todo('…')`로 적혀 있다. todo는 실패가 아니라 "남은 일"로 표시된다. API 하나를 만들 때 그 todo를 실제 테스트로 바꾼다. todo 파일은 손으로 관리하고, `check:server`가 API마다 todo나 테스트가 있는지 확인한다. `done`은 todo 문구가 아니라 `it(…)` 안에서 `request(app.getHttpServer())`로 그 주소를 실제로 부르는 테스트가 있어야 인정된다. `check:server`는 언제나 실패 0건이어야 하고, 실패하면 "왜 문제인가"와 "고치는 법"을 같이 보여 준다.
