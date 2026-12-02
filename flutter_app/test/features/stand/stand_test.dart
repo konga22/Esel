@@ -270,7 +270,9 @@ void main() {
       final item = find.byKey(ValueKey('palette-feed-${first.id}'));
       expect(item, findsOneWidget);
       expect(tester.getSize(item).width, 480);
-      // 12-02: 홈 첫 화면 표지처럼 한 장이 영역을 거의 채운다(영역 - 52).
+      // 12-02: 릴스처럼 한 장이 피드 영역을 꽉 채운다.
+      final pages = find.byKey(const Key('palette-feed-pages'));
+      expect(tester.getSize(item).height, tester.getSize(pages).height);
       expect(tester.getSize(item).height, greaterThan(800));
       expect(
         find.descendant(of: item, matching: find.text('구독')),
@@ -284,6 +286,28 @@ void main() {
         find.descendant(of: item, matching: find.byType(GestureDetector)).first,
       );
       expect(opened, [first.id]);
+
+      // 휙 올리면 다음 장으로 넘어가 딱 멈춘다(중간에 걸치지 않는다).
+      final second = stand.tiles[1];
+      await tester.fling(pages, const Offset(0, -200), 1000);
+      await tester.pumpAndSettle();
+      final next = find.byKey(ValueKey('palette-feed-${second.id}'));
+      expect(next, findsOneWidget);
+      expect(
+        tester.getTopLeft(next).dy,
+        moreOrLessEquals(tester.getTopLeft(pages).dy),
+      );
+      // 조금 내리다 놓으면 다시 그 장으로 돌아온다.
+      await tester.timedDrag(
+        pages,
+        const Offset(0, 40),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(next).dy,
+        moreOrLessEquals(tester.getTopLeft(pages).dy),
+      );
 
       await tester.tap(toggle);
       await tester.pumpAndSettle();

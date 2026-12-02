@@ -313,11 +313,15 @@ class _ShelfScreenState extends State<ShelfScreen> {
                                   filled: widget.reactionsController.isLiked(
                                     issue.id,
                                   ),
-                                  child: Icon(
-                                    widget.reactionsController.isLiked(issue.id)
-                                        ? Icons.favorite
-                                        : Icons.favorite_border,
-                                  ),
+                                  child:
+                                      widget.reactionsController.isLiked(
+                                        issue.id,
+                                      )
+                                      ? const Icon(
+                                          Icons.favorite,
+                                          color: EselColors.error,
+                                        )
+                                      : const Icon(Icons.favorite_border),
                                 ),
                               ),
                               IconButton(

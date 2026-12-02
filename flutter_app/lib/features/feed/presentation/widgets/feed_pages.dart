@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
+import '../../../../core/ui/esel_cover_hero.dart';
 import '../../../../core/ui/esel_motion.dart';
 import '../../../../core/ui/esel_pressable.dart';
 import '../../../issue/domain/models/public_issue.dart';
@@ -85,6 +86,12 @@ class TodayCover extends StatelessWidget {
         ? '${info.nameKo} · 같은 색 $sameColorCount명'
         : info.nameKo;
     const white = Colors.white;
+    // 시안(12-02): 표지에서 자세히 보기를 열면 사진이 시트의 첫 사진 자리로 날아간다.
+    void openSpread() {
+      EselCoverHero.arm(issue.id);
+      actions.onOpenSpread();
+    }
+
     final page = SizedBox(
       height: height,
       child: Stack(
@@ -93,23 +100,27 @@ class TodayCover extends StatelessWidget {
           GestureDetector(
             onTap: () {
               ColorTaste.instance.recordOpen(issue.color);
-              actions.onOpenSpread();
+              openSpread();
             },
-            child: mediaPhotoId(issue.photo) != null
-                ? RemoteMediaPhoto(
-                    id: mediaPhotoId(issue.photo)!,
-                    semanticLabel: issue.alt,
-                  )
-                : CoverPhoto(
-                    image: issuePhotoProvider(issue.photo),
-                    photoRatio: issue.photoRatio,
-                    face: issue.face,
-                    mode: issue.faceMode,
-                    effects: issue.faceEffects,
-                    paint: issue.color,
-                    position: const Offset(0.58, 0.5),
-                    semanticLabel: issue.alt,
-                  ),
+            child: Hero(
+              tag: EselCoverHero.tagFor(issue.id),
+              flightShuttleBuilder: EselCoverHero.shuttle,
+              child: mediaPhotoId(issue.photo) != null
+                  ? RemoteMediaPhoto(
+                      id: mediaPhotoId(issue.photo)!,
+                      semanticLabel: issue.alt,
+                    )
+                  : CoverPhoto(
+                      image: issuePhotoProvider(issue.photo),
+                      photoRatio: issue.photoRatio,
+                      face: issue.face,
+                      mode: issue.faceMode,
+                      effects: issue.faceEffects,
+                      paint: issue.color,
+                      position: const Offset(0.58, 0.5),
+                      semanticLabel: issue.alt,
+                    ),
+            ),
           ),
           if (!issue.inkMasthead)
             const _Shade(top: true, height: 300, alpha: 0.4),
@@ -224,7 +235,7 @@ class TodayCover extends StatelessWidget {
                         icon: Icons.chat_bubble_outline,
                         label: '한 줄',
                         color: white,
-                        onTap: actions.onOpenSpread,
+                        onTap: openSpread,
                       ),
                       _Stat(
                         icon: actions.scrapped
@@ -238,7 +249,7 @@ class TodayCover extends StatelessWidget {
                       const Spacer(),
                       EselPressable(
                         semanticsLabel: '자세히 보기',
-                        onTap: actions.onOpenSpread,
+                        onTap: openSpread,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Row(
@@ -535,7 +546,14 @@ class _Stat extends StatelessWidget {
               ? EselBookmarkFill(filled: selected == true, color: color)
               : EselFillPop(
                   filled: selected == true,
-                  child: Icon(icon, size: 23, color: color),
+                  // 12-02: 채운 하트는 자세히 보기와 같은 붉은색으로 통일한다.
+                  child: Icon(
+                    icon,
+                    size: 23,
+                    color: label == '좋아요' && selected == true
+                        ? EselColors.error
+                        : color,
+                  ),
                 ),
         ),
       ),

@@ -405,46 +405,57 @@ class _StandScreenState extends State<StandScreen> {
 
   /// 시안(12-02 두 번째): 팔레트 피드는 **홈 첫 화면의 표지처럼** 한 장이 화면을 채운다.
   /// 사진 위에 사인(이탤릭)·구독·물감과 색 이름·한 줄·반응 줄. 반응 숫자는 없다(P18).
-  /// 표지 높이는 홈과 같이 이 영역 높이 - 52, 글자 묶음은 둥근 부채 버튼 위로 올린다.
+  /// 12-02 세 번째: 릴스·쇼츠처럼 **한 장씩 넘긴다**. 한 장이 이 영역을 꽉 채우고, 내리거나
+  /// 올리면 다음·이전 장에 딱 멈춘다(세로 PageView). 글자 묶음은 둥근 부채 버튼 위로 올린다.
   Widget _feedList(List<PublicIssue> tiles, bool searching) => LayoutBuilder(
     key: const ValueKey('palette-feed'),
     builder: (context, box) {
-      final height = math.max(480.0, box.maxHeight - 52);
+      if (tiles.isEmpty) {
+        return ListView(
+          children: [
+            Padding(
+              key: searching ? const Key('palette-search-empty') : null,
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                searching
+                    ? '‘${_search.text.trim()}’에 맞는 캔버스가 없어요. 다른 사인이나 색 이름으로 찾아보세요.'
+                    : '지금 볼 수 있는 캔버스가 없어요. 구독하거나 다른 색을 둘러보세요.',
+              ),
+            ),
+          ],
+        );
+      }
+      // 한 페이지 = 이 영역 높이. 더 크게 잡으면 페이지 안에서 표지가 넘친다.
+      final height = box.maxHeight;
       return AnimatedBuilder(
         animation: widget.actionsListenable ?? const AlwaysStoppedAnimation(0),
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.only(bottom: 120),
-          children: [
-            if (tiles.isEmpty)
-              Padding(
-                key: searching ? const Key('palette-search-empty') : null,
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  searching
-                      ? '‘${_search.text.trim()}’에 맞는 캔버스가 없어요. 다른 사인이나 색 이름으로 찾아보세요.'
-                      : '지금 볼 수 있는 캔버스가 없어요. 구독하거나 다른 색을 둘러보세요.',
+        builder: (context, _) => PageView.builder(
+          key: const Key('palette-feed-pages'),
+          scrollDirection: Axis.vertical,
+          itemCount: tiles.length,
+          itemBuilder: (context, index) {
+            final issue = tiles[index];
+            return KeyedSubtree(
+              key: ValueKey('palette-feed-${issue.id}'),
+              child: TodayCover(
+                issue: issue,
+                sameColorCount: 0,
+                height: height,
+                chromeTop: 10,
+                leading: Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Text(issue.issueLabel),
                 ),
+                meta: issue.timeLabel,
+                actions: _coverActions(issue),
+                meltBottom: false,
+                // 표지가 영역 끝까지 내려온 만큼(전에는 영역 - 52) 글자 묶음을 올려,
+                // "자세히 보기"가 "추천" 표시·둥근 부채 버튼에 가리지 않게 한다.
+                contentBottom: 172,
+                semanticsTitle: '${issue.masthead}의 캔버스',
               ),
-            for (final issue in tiles)
-              KeyedSubtree(
-                key: ValueKey('palette-feed-${issue.id}'),
-                child: TodayCover(
-                  issue: issue,
-                  sameColorCount: 0,
-                  height: height,
-                  chromeTop: 10,
-                  leading: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Text(issue.issueLabel),
-                  ),
-                  meta: issue.timeLabel,
-                  actions: _coverActions(issue),
-                  meltBottom: false,
-                  contentBottom: 120,
-                  semanticsTitle: '${issue.masthead}의 캔버스',
-                ),
-              ),
-          ],
+            );
+          },
         ),
       );
     },

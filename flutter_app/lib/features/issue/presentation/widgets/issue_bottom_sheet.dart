@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
+import '../../../../core/ui/esel_cover_hero.dart';
 import '../../../../core/ui/esel_motion.dart';
 import '../../../../core/ui/esel_pressable.dart';
 import '../../../reactions/presentation/controllers/reactions_controller.dart';
@@ -21,6 +22,9 @@ class IssueBottomSheet extends StatefulWidget {
   final VoidCallback onShare;
   final VoidCallback onReport;
 
+  /// 표지에서 열었을 때만 있다(시안 12-02). 첫 사진이 표지 사진을 이어받는 Hero 태그.
+  final Object? heroTag;
+
   const IssueBottomSheet({
     super.key,
     required this.issue,
@@ -30,6 +34,7 @@ class IssueBottomSheet extends StatefulWidget {
     required this.onOpenAuthorShelf,
     required this.onShare,
     required this.onReport,
+    this.heroTag,
   });
 
   static Future<void> show(
@@ -42,22 +47,56 @@ class IssueBottomSheet extends StatefulWidget {
     required VoidCallback onShare,
     required VoidCallback onReport,
   }) {
+    IssueBottomSheet sheet({Object? heroTag}) => IssueBottomSheet(
+      issue: issue,
+      isOwner: isOwner,
+      readerMasthead: readerMasthead,
+      reactionsController: reactionsController,
+      onOpenAuthorShelf: onOpenAuthorShelf,
+      onShare: onShare,
+      onReport: onReport,
+      heroTag: heroTag,
+    );
+
+    // 표지에서 연 경우: 표지 사진이 첫 사진 자리로 날아간다(모션 무드보드 "표지 → 자세히 보기").
+    // 동작 줄이기에서는 원래 시트(아래에서 올라옴)를 쓴다.
+    final fromCover = EselCoverHero.take(issue.id);
+    if (fromCover && !MediaQuery.disableAnimationsOf(context)) {
+      return Navigator.of(context).push<void>(
+        PageRouteBuilder<void>(
+          opaque: false,
+          barrierDismissible: true,
+          barrierColor: Colors.black54,
+          barrierLabel: MaterialLocalizations.of(
+            context,
+          ).modalBarrierDismissLabel,
+          transitionDuration: EselCoverHero.open,
+          reverseTransitionDuration: EselCoverHero.close,
+          pageBuilder: (context, animation, _) => Align(
+            alignment: Alignment.bottomCenter,
+            child: FractionallySizedBox(
+              heightFactor: 0.92,
+              child: sheet(heroTag: EselCoverHero.tagFor(issue.id)),
+            ),
+          ),
+          // 시트 바탕(종이)은 처음 120ms에 나타나고, 글은 시트 안에서 140ms 뒤 따라 올라온다.
+          transitionsBuilder: (context, animation, _, child) => FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: const Interval(0, 1 / 3, curve: Curves.easeOut),
+              reverseCurve: const Interval(0.5, 1, curve: Curves.easeIn),
+            ),
+            child: child,
+          ),
+        ),
+      );
+    }
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => FractionallySizedBox(
-        heightFactor: 0.92,
-        child: IssueBottomSheet(
-          issue: issue,
-          isOwner: isOwner,
-          readerMasthead: readerMasthead,
-          reactionsController: reactionsController,
-          onOpenAuthorShelf: onOpenAuthorShelf,
-          onShare: onShare,
-          onReport: onReport,
-        ),
-      ),
+      builder: (context) =>
+          FractionallySizedBox(heightFactor: 0.92, child: sheet()),
     );
   }
 
@@ -137,7 +176,10 @@ class _IssueBottomSheetState extends State<IssueBottomSheet> {
         final isScrapped = rc.isScrapped(_issue.id);
         final readerLines = rc.getReaderLines(_issue.id);
 
-        if (_loading) return const Center(child: CircularProgressIndicator());
+        // 표지에서 열 때는 사진이 바로 날아와 앉을 자리가 있어야 하므로, 받아 둔 내용으로 먼저 그린다.
+        if (_loading && widget.heroTag == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
         if (_error != null) {
           return Material(
             child: SafeArea(
@@ -156,75 +198,86 @@ class _IssueBottomSheetState extends State<IssueBottomSheet> {
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(EselTokens.radius24),
           ),
-          child: Column(
-            children: [
-              _buildTopHandle(context),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: EselTokens.space24,
-                  ),
-                  children: [
-                    _buildSpreadHeader(),
-                    const SizedBox(height: EselTokens.space20),
-                    _buildTwoPhotos(),
-                    for (final item in _issue.garments)
-                      Material(
-                        key: _garmentKeys.putIfAbsent(
-                          item.id,
-                          () => GlobalKey(),
-                        ),
-                        color: _selectedGarment == item.id
-                            ? EselColors.photo
-                            : Colors.transparent,
-                        child: ListTile(
-                          leading: item.todayColor
-                              ? EselPaintAsset(paint: _issue.color, width: 32)
-                              : const Icon(Icons.checkroom),
-                          title: Text(item.label),
-                          subtitle: Text(
-                            [
-                              item.kind,
-                              item.note,
-                            ].where((v) => v.isNotEmpty).join(' · '),
+          child: _rise(
+            Column(
+              children: [
+                _buildTopHandle(context),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: EselTokens.space24,
+                    ),
+                    children: [
+                      _buildSpreadHeader(),
+                      const SizedBox(height: EselTokens.space20),
+                      _buildTwoPhotos(),
+                      for (final item in _issue.garments)
+                        Material(
+                          key: _garmentKeys.putIfAbsent(
+                            item.id,
+                            () => GlobalKey(),
                           ),
-                          selected: _selectedGarment == item.id,
-                          onTap: () =>
-                              setState(() => _selectedGarment = item.id),
+                          color: _selectedGarment == item.id
+                              ? EselColors.photo
+                              : Colors.transparent,
+                          child: ListTile(
+                            leading: item.todayColor
+                                ? EselPaintAsset(paint: _issue.color, width: 32)
+                                : const Icon(Icons.checkroom),
+                            title: Text(item.label),
+                            subtitle: Text(
+                              [
+                                item.kind,
+                                item.note,
+                              ].where((v) => v.isNotEmpty).join(' · '),
+                            ),
+                            selected: _selectedGarment == item.id,
+                            onTap: () =>
+                                setState(() => _selectedGarment = item.id),
+                          ),
                         ),
-                      ),
-                    const SizedBox(height: EselTokens.space20),
-                    _buildCaptionAndActions(isLiked, isScrapped),
-                    const SizedBox(height: EselTokens.space20),
-                    if (widget.isOwner) _buildOwnerStatsCard(rc),
-                    const SizedBox(height: EselTokens.space24),
-                    _buildReaderLinesSection(readerLines),
-                    if (rc.hasMoreLines(_issue.id))
-                      TextButton(
-                        onPressed: rc.loading
-                            ? null
-                            : () => rc.moreLines(_issue.id),
-                        child: const Text('한 줄 더 보기'),
-                      ),
-                    const SizedBox(height: EselTokens.space40),
-                  ],
+                      const SizedBox(height: EselTokens.space20),
+                      _buildCaptionAndActions(isLiked, isScrapped),
+                      const SizedBox(height: EselTokens.space20),
+                      if (widget.isOwner) _buildOwnerStatsCard(rc),
+                      const SizedBox(height: EselTokens.space24),
+                      _buildReaderLinesSection(readerLines),
+                      if (rc.hasMoreLines(_issue.id))
+                        TextButton(
+                          onPressed: rc.loading
+                              ? null
+                              : () => rc.moreLines(_issue.id),
+                          child: const Text('한 줄 더 보기'),
+                        ),
+                      const SizedBox(height: EselTokens.space40),
+                    ],
+                  ),
                 ),
-              ),
-              if (rc.saveError != null)
-                Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(rc.saveError!),
-                ),
-              _buildInputBar(),
-            ],
+                if (rc.saveError != null)
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(rc.saveError!),
+                  ),
+                _buildInputBar(),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
+  /// 표지에서 열었을 때만: 글이 140ms 뒤 8px 아래에서 올라오며 나타난다.
+  Widget _rise(Widget child) {
+    final animation = ModalRoute.of(context)?.animation;
+    if (widget.heroTag == null || animation == null) return child;
+    return EselCoverHeroRise(animation: animation, child: child);
+  }
+
+  double _handleDrag = 0;
+
   Widget _buildTopHandle(BuildContext context) {
-    return Padding(
+    final handle = Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
         child: Container(
@@ -236,6 +289,19 @@ class _IssueBottomSheetState extends State<IssueBottomSheet> {
           ),
         ),
       ),
+    );
+    if (widget.heroTag == null) return handle;
+    // 원래 시트처럼 손잡이를 아래로 끌어 닫는다(표지에서 연 시트는 일반 화면 전환이라 직접 붙인다).
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (_) => _handleDrag = 0,
+      onVerticalDragUpdate: (d) => _handleDrag += d.delta.dy,
+      onVerticalDragEnd: (d) {
+        if (_handleDrag > 60 || (d.primaryVelocity ?? 0) > 400) {
+          Navigator.of(context).maybePop();
+        }
+      },
+      child: SizedBox(width: double.infinity, child: handle),
     );
   }
 
@@ -293,28 +359,46 @@ class _IssueBottomSheetState extends State<IssueBottomSheet> {
   /// 자세히 보기 사진 2장: 표지 사진과 같은 사진의 디테일(디자인 C3).
   Widget _buildTwoPhotos() => AspectRatio(
     aspectRatio: 3 / 4,
-    child: CanvasPhoto(
-      issue: _issue,
-      tags: true,
-      selected: _selectedGarment,
-      onTag: (id) {
-        setState(() => _selectedGarment = id);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final context = _garmentKeys[id]?.currentContext;
-          if (context != null) Scrollable.ensureVisible(context, alignment: .4);
-        });
-      },
+    child: _photoHero(
+      CanvasPhoto(
+        issue: _issue,
+        tags: true,
+        selected: _selectedGarment,
+        onTag: (id) {
+          setState(() => _selectedGarment = id);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final context = _garmentKeys[id]?.currentContext;
+            if (context != null) {
+              Scrollable.ensureVisible(context, alignment: .4);
+            }
+          });
+        },
+      ),
     ),
   );
+
+  /// 표지에서 열었을 때만 표지 사진이 이 자리로 날아와 앉는다.
+  Widget _photoHero(Widget photo) => widget.heroTag == null
+      ? photo
+      : Hero(
+          tag: widget.heroTag!,
+          flightShuttleBuilder: EselCoverHero.shuttle,
+          child: photo,
+        );
 
   Widget _buildCaptionAndActions(bool isLiked, bool isScrapped) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(
-            _issue.caption,
-            style: EselTypography.bodyLarge.copyWith(height: 1.5),
+          // 12-02: 첫 줄(16px × 1.5 = 24)을 오른쪽 44px 아이콘 줄 가운데에 맞춘다.
+          // 전에는 문구가 아이콘보다 위에 붙어 잘린 듯 어긋나 보였다.
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              _issue.caption,
+              style: EselTypography.bodyLarge.copyWith(height: 1.5),
+            ),
           ),
         ),
         const SizedBox(width: 16),
