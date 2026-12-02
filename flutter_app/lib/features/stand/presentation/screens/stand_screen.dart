@@ -7,6 +7,8 @@ import '../../../../core/ui/esel_motion.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
 import '../../../issue/domain/models/public_issue.dart';
 import '../../../issue/presentation/canvas_photo.dart';
+import '../../../feed/presentation/widgets/feed_pages.dart'
+    show PageActions, TodayCover;
 import '../../domain/rules/same_color_rule.dart';
 import '../controllers/stand_controller.dart';
 
@@ -24,6 +26,13 @@ class StandScreen extends StatefulWidget {
   /// 검색 머리 오른쪽 책갈피: 내 스케치북의 저장함으로. 없으면 버튼을 두지 않는다.
   final VoidCallback? onOpenSaved;
 
+  /// 시안(12-02): 피드 보기의 표지마다 좋아요·스크랩·구독·자세히 보기·사인 누르기.
+  /// 앱이 반응 컨트롤러로 만들어 넘긴다. 없으면 모두 [onSelectCover].
+  final PageActions Function(PublicIssue)? coverActions;
+
+  /// [coverActions]의 상태(좋아요 등)가 바뀌면 피드를 다시 그리게 알려 주는 것.
+  final Listenable? actionsListenable;
+
   const StandScreen({
     super.key,
     required this.controller,
@@ -32,6 +41,8 @@ class StandScreen extends StatefulWidget {
     required this.onSelectCover,
     required this.onMakeTodayIssue,
     this.onOpenSaved,
+    this.coverActions,
+    this.actionsListenable,
   });
   @override
   State<StandScreen> createState() => _StandScreenState();
@@ -40,6 +51,10 @@ class StandScreen extends StatefulWidget {
 class _StandScreenState extends State<StandScreen> {
   StandController get c => widget.controller;
   bool _fan = false;
+
+  /// 시안(12-02): 검색 머리의 피드 버튼. 켜면 추천·구독 칸을 홈처럼 한 장씩 내려 보는 피드로,
+  /// 다시 누르면 원래 사진 격자로 돌아간다. 같은 색 잠금(P01)은 그대로라 받은 칸만 보인다.
+  bool _feedView = false;
 
   /// 검색 머리에 쓴 글. 지금 받은 칸 중 사인이나 색 이름이 맞는 것만 남긴다(기기 안에서만).
   final TextEditingController _search = TextEditingController();
@@ -99,6 +114,41 @@ class _StandScreenState extends State<StandScreen> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(EselRadius.pill),
                   borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          toggled: _feedView,
+          label: _feedView ? '사진 격자로 돌아가기' : '피드로 보기',
+          excludeSemantics: true,
+          child: InkResponse(
+            key: const Key('palette-feed-toggle'),
+            onTap: () => setState(() => _feedView = !_feedView),
+            radius: 24,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+                transitionBuilder: (child, animation) => ScaleTransition(
+                  scale: Tween(begin: 0.8, end: 1.0).animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: EselMotion.easeOut,
+                    ),
+                  ),
+                  child: FadeTransition(opacity: animation, child: child),
+                ),
+                child: Icon(
+                  _feedView ? Icons.view_agenda : Icons.view_agenda_outlined,
+                  key: ValueKey(_feedView),
+                  size: 26,
+                  color: EselColors.ink,
                 ),
               ),
             ),
@@ -338,6 +388,87 @@ class _StandScreenState extends State<StandScreen> {
     // 검색은 추천·구독 격자에만. 같은 색 잠금(P01)으로 받지 않은 칸은 검색해도 나오지 않는다.
     final searching = !room && _query.isNotEmpty;
     final tiles = searching ? c.tiles.where(_matches).toList() : c.tiles;
+    final feed = !room && _feedView && c.shelf?.isPreview != true;
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      switchInCurve: EselMotion.easeOut,
+      child: feed
+          ? _feedList(tiles, searching)
+          : KeyedSubtree(
+              key: const ValueKey('palette-grid'),
+              child: _gridList(room, tiles, searching),
+            ),
+    );
+  }
+
+  /// 시안(12-02 두 번째): 팔레트 피드는 **홈 첫 화면의 표지처럼** 한 장이 화면을 채운다.
+  /// 사진 위에 사인(이탤릭)·구독·물감과 색 이름·한 줄·반응 줄. 반응 숫자는 없다(P18).
+  /// 표지 높이는 홈과 같이 이 영역 높이 - 52, 글자 묶음은 둥근 부채 버튼 위로 올린다.
+  Widget _feedList(List<PublicIssue> tiles, bool searching) => LayoutBuilder(
+    key: const ValueKey('palette-feed'),
+    builder: (context, box) {
+      final height = math.max(480.0, box.maxHeight - 52);
+      return AnimatedBuilder(
+        animation: widget.actionsListenable ?? const AlwaysStoppedAnimation(0),
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.only(bottom: 120),
+          children: [
+            if (tiles.isEmpty)
+              Padding(
+                key: searching ? const Key('palette-search-empty') : null,
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  searching
+                      ? '‘${_search.text.trim()}’에 맞는 캔버스가 없어요. 다른 사인이나 색 이름으로 찾아보세요.'
+                      : '지금 볼 수 있는 캔버스가 없어요. 구독하거나 다른 색을 둘러보세요.',
+                ),
+              ),
+            for (final issue in tiles)
+              KeyedSubtree(
+                key: ValueKey('palette-feed-${issue.id}'),
+                child: TodayCover(
+                  issue: issue,
+                  sameColorCount: 0,
+                  height: height,
+                  chromeTop: 10,
+                  leading: Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Text(issue.issueLabel),
+                  ),
+                  meta: issue.timeLabel,
+                  actions: _coverActions(issue),
+                  meltBottom: false,
+                  contentBottom: 120,
+                  semanticsTitle: '${issue.masthead}의 캔버스',
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+
+  /// 반응은 앱이 넘겨준 것([StandScreen.coverActions])을 쓰고, 물감 줄은 이 팔레트의 색 방을 연다.
+  /// 넘겨준 것이 없으면 사진·사인 모두 격자처럼 그 스케치북으로.
+  PageActions _coverActions(PublicIssue issue) {
+    final given = widget.coverActions?.call(issue);
+    void open() => widget.onSelectCover(issue);
+    return PageActions(
+      liked: given?.liked ?? false,
+      scrapped: given?.scrapped ?? false,
+      subscribed: given?.subscribed ?? false,
+      onLike: given?.onLike ?? open,
+      onScrap: given?.onScrap ?? open,
+      onSubscribe: given?.onSubscribe ?? open,
+      onOpenSpread: given?.onOpenSpread ?? open,
+      onOpenAuthor: given?.onOpenAuthor ?? open,
+      onOpenStand: () => _showColor(issue.color),
+    );
+  }
+
+  Widget _gridList(bool room, List<PublicIssue> tiles, bool searching) {
     return ListView(
       padding: const EdgeInsets.only(bottom: 180),
       children: [

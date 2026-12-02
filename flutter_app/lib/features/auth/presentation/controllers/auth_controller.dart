@@ -149,6 +149,31 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// 시안(12-02): 시연(mock) 테스트 계정으로 바로 들어가기.
+  Future<bool> loginAsTester() async {
+    if (_isLoading) return false;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      _currentSession = await _repository.loginAsTester();
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on Failure catch (f) {
+      _errorMessage = f.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _errorMessage = '테스트 계정으로 들어가지 못했어요. 다시 눌러 주세요.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> loginWithApple() async {
     if (_isLoading) return false;
     _isLoading = true;

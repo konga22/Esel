@@ -232,6 +232,66 @@ void main() {
       expect(saved, 1);
     });
 
+    testWidgets('피드 버튼을 누르면 홈 첫 화면 같은 표지 피드가 되고, 다시 누르면 격자로 돌아온다(12-02)', (
+      tester,
+    ) async {
+      final opened = <String>[];
+      final stand = StandController(StandMockSource(library: () => library));
+      tester.view.physicalSize = const Size(480, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StandScreen(
+            controller: stand,
+            viewer: today.viewer,
+            viewerId: today.ownerId,
+            onSelectCover: (issue) => opened.add(issue.id),
+            onMakeTodayIssue: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+      final first = stand.tiles.first;
+      final toggle = find.byKey(const Key('palette-feed-toggle'));
+      expect(tester.getSize(toggle).width, greaterThanOrEqualTo(48));
+      expect(find.byIcon(Icons.view_agenda_outlined), findsOneWidget);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('palette-feed')), findsOneWidget);
+      expect(find.byKey(const ValueKey('palette-grid')), findsNothing);
+      expect(
+        find.byIcon(Icons.view_agenda),
+        findsOneWidget,
+        reason: '켜진 피드 아이콘',
+      );
+      // 홈 피드처럼 전체 폭 한 장(500)과 사인.
+      final item = find.byKey(ValueKey('palette-feed-${first.id}'));
+      expect(item, findsOneWidget);
+      expect(tester.getSize(item).width, 480);
+      // 12-02: 홈 첫 화면 표지처럼 한 장이 영역을 거의 채운다(영역 - 52).
+      expect(tester.getSize(item).height, greaterThan(800));
+      expect(
+        find.descendant(of: item, matching: find.text('구독')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: item, matching: find.text(first.masthead)),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(of: item, matching: find.byType(GestureDetector)).first,
+      );
+      expect(opened, [first.id]);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('palette-grid')), findsOneWidget);
+      expect(find.byKey(const ValueKey('palette-feed')), findsNothing);
+      expect(find.byKey(ValueKey('palette-cover-${first.id}')), findsOneWidget);
+    });
+
     testWidgets('사인이나 색 이름으로 지금 격자를 걸러 낸다', (tester) async {
       final stand = StandController(StandMockSource(library: () => library));
       await pumpStand(tester, stand);

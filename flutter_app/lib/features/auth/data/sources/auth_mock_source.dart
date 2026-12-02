@@ -1,5 +1,6 @@
 import '../../../../core/errors/failures.dart';
 import '../../../../core/mock/demo_people.dart';
+import '../../../../core/mock/test_account.dart';
 import '../../../onboarding/domain/rules/masthead_rule.dart';
 import '../../domain/models/auth_session.dart';
 import 'mock_account_store.dart';
@@ -96,6 +97,29 @@ class AuthMockSource {
   Future<AuthSession> loginWithGoogle() async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     return _sessionFor(await accounts.social('google'));
+  }
+
+  /// 시안(12-02): 테스트 계정([MockTestAccount])으로 바로 들어간다. 없으면 이 기기에 만든다.
+  /// 사인이 있는 계정이라 첫 캔버스를 건너뛴다.
+  Future<AuthSession> loginAsTester() async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    final account =
+        await accounts.find(MockTestAccount.email) ??
+        await accounts.createWithPassword(
+          email: MockTestAccount.email,
+          password: MockTestAccount.password,
+          masthead: MockTestAccount.masthead,
+        );
+    if (account == null) {
+      throw const AuthFailure('테스트 계정을 만들지 못했어요. 다시 눌러 주세요.');
+    }
+    // 예전에 사인 없이 만들어 둔 같은 이메일이 있으면 사인을 채워 홈으로 바로 가게 한다.
+    final ready = account.masthead.isEmpty
+        ? await accounts.update(
+            account.copyWith(masthead: MockTestAccount.masthead),
+          )
+        : account;
+    return _sessionFor(ready);
   }
 
   Future<AuthSession> loginWithApple() async {

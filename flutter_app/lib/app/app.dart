@@ -45,6 +45,8 @@ import 'routing/app_routes.dart';
 import '../features/media/domain/models/face_box.dart';
 import '../features/media/presentation/face_avatar.dart';
 import '../core/design/typography.dart';
+import '../features/today/domain/rules/color_recommendation.dart';
+import '../features/today/domain/taste/color_taste.dart';
 
 class EselApp extends StatefulWidget {
   const EselApp({super.key});
@@ -810,6 +812,22 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
             _myTab = MyPageTab.saved;
             _currentTab = AppTab.me;
           }),
+          // 시안(12-02): 피드 보기의 표지는 홈 표지와 같은 반응·자세히 보기.
+          actionsListenable: _sl.reactionsController,
+          coverActions: (issue) {
+            final rc = _sl.reactionsController;
+            return PageActions(
+              liked: rc.isLiked(issue.id),
+              scrapped: rc.isScrapped(issue.id),
+              subscribed: rc.isSubscribed(issue.ownerId),
+              onLike: () => rc.toggleLike(issue.id),
+              onScrap: () => rc.toggleScrap(issue.id),
+              onSubscribe: () => rc.toggleSubscription(issue.ownerId),
+              onOpenSpread: () => _openIssue(context, issue),
+              onOpenAuthor: () => _openAuthorShelf(issue.ownerId),
+              onOpenStand: () {},
+            );
+          },
         );
 
       case AppTab.publish:
@@ -956,6 +974,11 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
     // 모션 무드보드 06 + B7을 합친 색 카드. 그날 처음 열면 물감이 짜여 나오고, 고르면 체크가
     // 그려지며 그 물감이 한 번 더 짜여 나온다. 아래 버튼 문구는 고른 색으로 굴러 바뀐다.
     var picked = today.myColor;
+    // 시안(12-02): 많이 본 피드로 추천한 후보에 "자주 본 색" 안내를 붙인다(고르는 것은 사용자).
+    final recommendation = ColorRecommender.recommend(
+      today.candidates,
+      ColorTaste.instance.weights(),
+    );
     final color = await showModalBottomSheet<EselPaint>(
       context: context,
       useSafeArea: true,
@@ -992,6 +1015,9 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
                     selected: paint == picked,
                     index: i,
                     date: today.today,
+                    note: recommendation?.color == paint
+                        ? recommendation!.note
+                        : null,
                     onTap: locked ? null : () => setSheet(() => picked = paint),
                   ),
                   const SizedBox(height: 8),

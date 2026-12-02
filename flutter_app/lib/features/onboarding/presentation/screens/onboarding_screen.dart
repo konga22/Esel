@@ -13,6 +13,8 @@ import '../../../../core/ui/esel_pressable.dart';
 import '../../../drafts/data/local_library.dart';
 import '../../../media/presentation/cover_preview.dart';
 import '../../../media/presentation/face_adjust_guide.dart';
+import '../../../today/domain/rules/color_recommendation.dart';
+import '../../../today/domain/taste/color_taste.dart';
 import '../../domain/models/onboarding_draft.dart';
 import '../controllers/onboarding_controller.dart';
 
@@ -155,8 +157,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   // ───────── 공통
 
+  /// 시안(12-02): 아직 고르지 않았으면 많이 본 피드로 추천한 후보를 먼저 골라 둔다.
+  /// 추천할 만큼 모인 기록이 없으면 예전처럼 첫 후보.
   EselPaint _colorOf(OnboardingDraft draft) =>
-      draft.color ?? widget.candidates.first;
+      draft.color ?? _recommendation?.color ?? widget.candidates.first;
+
+  ColorRecommendation? get _recommendation => ColorRecommender.recommend(
+    widget.candidates,
+    ColorTaste.instance.weights(),
+  );
 
   Widget _page({
     required int step,
@@ -200,6 +209,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _buildColor(OnboardingDraft draft) {
     final picked = _colorOf(draft);
     final name = EselPaints.of(picked).nameKo;
+    final recommendation = _recommendation;
     return _page(
       step: 1,
       children: [
@@ -231,6 +241,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onTap: () => _c.selectColor(color),
             index: i,
             date: widget.today,
+            note: recommendation?.color == color ? recommendation!.note : null,
           ),
           const SizedBox(height: 10),
         ],
@@ -887,12 +898,16 @@ class _ColorChoice extends StatelessWidget {
   final int index;
   final ServiceDate date;
 
+  /// 시안(12-02): 많이 본 피드로 추천한 색이면 안내("자주 본 색").
+  final String? note;
+
   const _ColorChoice({
     required this.color,
     required this.selected,
     required this.onTap,
     required this.index,
     required this.date,
+    this.note,
   });
 
   /// 06 짜내기 + B7 체크를 합친 카드(core/ui/esel_color_pick.dart).
@@ -904,6 +919,7 @@ class _ColorChoice extends StatelessWidget {
     index: index,
     date: date,
     large: true,
+    note: note,
   );
 }
 

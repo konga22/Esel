@@ -7,6 +7,7 @@ import '../../../../core/ui/esel_pressable.dart';
 import '../controllers/auth_controller.dart';
 import 'email_login_view.dart';
 import '../../../../core/config/app_config.dart';
+import '../../../../core/mock/test_account.dart';
 
 /// 디자인 "J2 로그인": 어둡게 덮은 화면 위 Glass 시트, 위쪽 모서리 28.
 /// Apple · Google · 이메일, 처음이라면 → 스케치북 만들기, 약관 안내.
@@ -181,6 +182,32 @@ class _LoginSheetState extends State<LoginSheet> {
           ],
           const SizedBox(height: 16),
 
+          // 0. 시안(12-02): 화면 확인용 테스트 계정. 시연(mock) 모드에서만 보인다.
+          //    매번 이메일로 새 계정을 만들지 않고, 사인이 있는 계정으로 홈에 바로 들어간다.
+          if (AppConfig.current.isMock) ...[
+            _LoginOption(
+              key: const Key('login-tester'),
+              label: controller.isLoading ? '연결 중...' : '테스트 계정으로 바로 들어가기',
+              icon: Icons.bolt,
+              onTap: controller.isLoading
+                  ? () {}
+                  : () async {
+                      final success = await controller.loginAsTester();
+                      if (success && context.mounted) {
+                        Navigator.of(context).pop();
+                        widget.onLoginSuccess();
+                      }
+                    },
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${MockTestAccount.email} · 이 기기 안에서만',
+              textAlign: TextAlign.center,
+              style: EselTypography.caption,
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // 1·2. Apple·Google 로그인: 서버 계약에 아직 없어 시연(mock) 모드에서만 보인다.
           if (AppConfig.current.isMock) ...[
             _LoginOption(
@@ -304,6 +331,7 @@ class _LoginOption extends StatelessWidget {
   final VoidCallback onTap;
 
   const _LoginOption({
+    super.key,
     required this.label,
     required this.onTap,
     this.icon,

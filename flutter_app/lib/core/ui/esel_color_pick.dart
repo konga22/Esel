@@ -27,6 +27,9 @@ class EselColorPickCard extends StatelessWidget {
   /// 첫 캔버스(J3)의 큰 카드(높이 92, 물감 120). 아니면 시트용 작은 카드(높이 64, 물감 86).
   final bool large;
 
+  /// 시안(12-02): 색 추천 안내(예: "자주 본 색"). 색 이름 아래 작은 글자로 붙는다.
+  final String? note;
+
   const EselColorPickCard({
     super.key,
     required this.paint,
@@ -35,6 +38,7 @@ class EselColorPickCard extends StatelessWidget {
     this.index = 0,
     this.date,
     this.large = false,
+    this.note,
   });
 
   @override
@@ -42,7 +46,45 @@ class EselColorPickCard extends StatelessWidget {
     final info = EselPaints.of(paint);
     final paintWidth = large ? 120.0 : 86.0;
     final enabled = onTap != null;
-    final names = large
+    final label = _names(info);
+    final names = note == null
+        ? label
+        : Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              label,
+              if (large) const SizedBox(height: 2),
+              Row(
+                key: const Key('color-pick-note'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.auto_awesome,
+                    size: 12,
+                    color: EselColors.sub,
+                  ),
+                  const SizedBox(width: 3),
+                  Flexible(
+                    child: Text(
+                      note!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: EselTypography.body(
+                        fontSize: large ? 12 : 11,
+                        color: EselColors.sub,
+                      ).copyWith(height: 1.2),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+    return _card(info, paintWidth, enabled, names);
+  }
+
+  Widget _names(EselPaintInfo info) {
+    return large
         ? Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,10 +117,18 @@ class EselColorPickCard extends StatelessWidget {
               ],
             ),
           );
+  }
+
+  Widget _card(
+    EselPaintInfo info,
+    double paintWidth,
+    bool enabled,
+    Widget names,
+  ) {
     return Semantics(
       selected: selected,
       child: EselPressable(
-        semanticsLabel: info.nameKo,
+        semanticsLabel: note == null ? info.nameKo : '${info.nameKo}, $note',
         onTap: onTap,
         enabled: enabled,
         child: AnimatedContainer(

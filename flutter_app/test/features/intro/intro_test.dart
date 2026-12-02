@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:esel/features/stand/domain/rules/same_color_rule.dart';
 import 'package:esel/core/errors/failures.dart';
 import 'package:esel/core/network/http_client.dart';
@@ -77,6 +78,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView), const Offset(0, -2400));
       await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pumpAndSettle();
       await tester.tap(inBar('로그인'));
       expect(logins, 1);
       expect(tester.takeException(), isNull);
@@ -111,7 +114,7 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
-    testWidgets('renders cover, scroll brings glass login bar', (tester) async {
+    testWidgets('첫 화면에서 멈춰 있으면 0.8초 뒤 글라스 로그인 바가 보이고 눌린다', (tester) async {
       usePhone(tester);
       var logins = 0;
       var joins = 0;
@@ -133,12 +136,13 @@ void main() {
       expect(find.text('로그인'), findsOneWidget);
       expect(inBar('로그인'), findsOneWidget);
 
-      // 640px 전에는 로그인 바가 눌리지 않는다.
+      // 0.8초가 지나기 전에는 아직 눌리지 않는다.
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.tap(inBar('로그인'), warnIfMissed: false);
       expect(logins, 0);
 
-      // Scroll to trigger login bar
-      await tester.drag(find.byType(ListView), const Offset(0, -700));
+      // 스크롤하지 않아도 멈춰 있으면 0.8초 뒤 바운스하며 올라온다(시안, 2026-12-02).
+      await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
 
       // 디자인 "로그인 바": 좌우 16, 아래 34, 높이 66, 사진 위 Glass.
@@ -167,9 +171,77 @@ void main() {
       expect(joins, 1);
     });
 
-    testWidgets('login bar goes away when scrolled back to the cover', (
-      tester,
-    ) async {
+    testWidgets('내리는 동안에는 로그인 바가 내려가고, 멈추면 0.8초 뒤 다시 올라온다', (tester) async {
+      usePhone(tester);
+      var logins = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: IntroScreen(
+            feedController: FeedController(FeedMockSource()),
+            today: DailyCandidates.demoDate,
+            onOpenLogin: () => logins++,
+            onStartJoin: () {},
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pumpAndSettle();
+      final restTop = 852.0 - 34 - 66;
+      expect(tester.getRect(find.byKey(const Key('login-bar'))).top, restTop);
+
+      // 손가락으로 끌고 있는 동안: 바가 아래로 빠지고 눌리지 않는다.
+      final gesture = await tester.startGesture(const Offset(200, 400));
+      await gesture.moveBy(const Offset(0, -120));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, -120));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        tester.getRect(find.byKey(const Key('login-bar'))).top,
+        greaterThan(restTop),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      // 멈춘 직후에는 아직 내려가 있다.
+      await tester.tap(inBar('로그인'), warnIfMissed: false);
+      expect(logins, 0);
+
+      // 0.8초 뒤 제자리로 올라온다.
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(const Key('login-bar'))).top, restTop);
+      await tester.tap(inBar('로그인'));
+      expect(logins, 1);
+    });
+
+    testWidgets('바운스: 올라올 때 제자리를 살짝 넘었다가 돌아온다', (tester) async {
+      usePhone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: IntroScreen(
+            feedController: FeedController(FeedMockSource()),
+            today: DailyCandidates.demoDate,
+            onOpenLogin: () {},
+            onStartJoin: () {},
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 800));
+      final restTop = 852.0 - 34 - 66;
+      var highest = double.infinity;
+      for (var t = 0; t < 14; t++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        highest = math.min(
+          highest,
+          tester.getRect(find.byKey(const Key('login-bar'))).top,
+        );
+      }
+      expect(highest, lessThan(restTop - 1), reason: '제자리보다 위로 넘침');
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(const Key('login-bar'))).top, restTop);
+    });
+
+    testWidgets('내렸다가 표지로 돌아와 멈추면 로그인 바가 다시 있다', (tester) async {
       usePhone(tester);
       var logins = 0;
       await tester.pumpWidget(
@@ -188,13 +260,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView), const Offset(0, 700));
       await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pumpAndSettle();
 
-      await tester.tap(inBar('로그인'), warnIfMissed: false);
-      expect(logins, 0);
       expect(
         tester.getRect(find.byKey(const Key('login-bar'))).top,
-        greaterThan(852 - 34 - 66),
+        852 - 34 - 66,
       );
+      await tester.tap(inBar('로그인'));
+      expect(logins, 1);
     });
 
     testWidgets('맛보기 끝은 안내 글만(중복 버튼 없음), 남은 쪽 수는 데이터에서', (tester) async {

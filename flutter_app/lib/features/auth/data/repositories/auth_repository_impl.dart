@@ -70,6 +70,22 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<AuthSession> loginAsTester() async {
+    if (!config.isMock) {
+      throw const AuthFailure(
+        '테스트 계정은 로컬 시연(mock) 모드에서만 쓸 수 있어요.',
+        code: 'TESTER_MOCK_ONLY',
+      );
+    }
+    final session = await mockSource.loginAsTester();
+    await storage.saveTokens(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+    );
+    return session;
+  }
+
+  @override
   Future<AuthSession> loginWithGoogle() async {
     if (config.isServer) {
       throw const AuthFailure(

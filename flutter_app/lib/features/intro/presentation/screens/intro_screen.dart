@@ -1,5 +1,6 @@
 import '../../../media/domain/models/media_photo.dart';
 import '../../../media/presentation/remote_media_photo.dart';
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -36,8 +37,12 @@ class IntroScreen extends StatefulWidget {
 }
 
 class _IntroScreenState extends State<IntroScreen> {
+  /// 시안(12-02): 화면이 멈춘 채 이만큼 지나면 로그인 바가 튀어 오른다.
+  static const Duration loginBarIdle = Duration(milliseconds: 800);
+
   final ScrollController _scrollController = ScrollController();
   bool _showLoginBar = false;
+  Timer? _idleTimer;
 
   void _configure() => widget.feedController.configure(
     viewer: SameColorViewer.reader(widget.today),
@@ -48,8 +53,9 @@ class _IntroScreenState extends State<IntroScreen> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
     _configure();
+    // 첫 화면도 멈춰 보고 있는 상태다. 0.8초 뒤 로그인 바가 올라온다.
+    _restartIdle();
   }
 
   @override
@@ -60,19 +66,30 @@ class _IntroScreenState extends State<IntroScreen> {
 
   @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
+    _idleTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _onScroll() {
-    // 640px 지나면 캡슐 자리에서 로그인 바가 올라온다(P12).
-    final threshold = math.min(
-      640.0,
-      _scrollController.position.maxScrollExtent,
-    );
-    final show = _scrollController.offset >= threshold - 1;
-    if (show != _showLoginBar) setState(() => _showLoginBar = show);
+  /// 시안(12-02): 내리는 동안에는 로그인 바를 내려 사진을 가리지 않고,
+  /// 손을 떼고 화면이 멈춘 뒤 [loginBarIdle]이 지나면 바운스하며 다시 올라온다.
+  bool _onScrollNotification(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollStartNotification ||
+        (n is ScrollUpdateNotification && n.dragDetails != null)) {
+      _idleTimer?.cancel();
+      if (_showLoginBar) setState(() => _showLoginBar = false);
+    } else if (n is ScrollEndNotification) {
+      _restartIdle();
+    }
+    return false;
+  }
+
+  void _restartIdle() {
+    _idleTimer?.cancel();
+    _idleTimer = Timer(loginBarIdle, () {
+      if (mounted && !_showLoginBar) setState(() => _showLoginBar = true);
+    });
   }
 
   void _scrollToTop() {
@@ -131,36 +148,39 @@ class _IntroScreenState extends State<IntroScreen> {
               else if (page == null || cover == null)
                 const Center(child: CircularProgressIndicator(strokeWidth: 2))
               else
-                ListView(
-                  controller: _scrollController,
-                  padding: EdgeInsets.zero,
-                  children: [
-                    TodayCover(
-                      issue: cover,
-                      sameColorCount: page.sameColorCount(cover.color),
-                      height: math.max(600.0, media.size.height - 52),
-                      chromeTop: chromeTop,
-                      leading: const Padding(
-                        padding: EdgeInsets.only(left: 6),
-                        child: Text('오늘의 표지'),
-                      ),
-                      meta: 'Nº ${page.appIssueNumber} · ${page.date.label}',
-                      actions: _loginFirst,
-                    ),
-                    for (final (i, issue) in page.innerPages.indexed)
-                      InnerPage(
-                        issue: issue,
-                        pageNumber: i + 2,
+                NotificationListener<ScrollNotification>(
+                  onNotification: _onScrollNotification,
+                  child: ListView(
+                    controller: _scrollController,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      TodayCover(
+                        issue: cover,
+                        sameColorCount: page.sameColorCount(cover.color),
+                        height: math.max(600.0, media.size.height - 52),
+                        chromeTop: chromeTop,
+                        leading: const Padding(
+                          padding: EdgeInsets.only(left: 6),
+                          child: Text('오늘의 표지'),
+                        ),
+                        meta: 'Nº ${page.appIssueNumber} · ${page.date.label}',
                         actions: _loginFirst,
                       ),
-                    _TeaserEnd(
-                      remainingPages: page.pagesForMembers,
-                      backdrop: page.innerPages.isEmpty
-                          ? cover
-                          : page.innerPages.last,
-                    ),
-                    const SizedBox(height: 120),
-                  ],
+                      for (final (i, issue) in page.innerPages.indexed)
+                        InnerPage(
+                          issue: issue,
+                          pageNumber: i + 2,
+                          actions: _loginFirst,
+                        ),
+                      _TeaserEnd(
+                        remainingPages: page.pagesForMembers,
+                        backdrop: page.innerPages.isEmpty
+                            ? cover
+                            : page.innerPages.last,
+                      ),
+                      const SizedBox(height: 120),
+                    ],
+                  ),
                 ),
               if (cover != null)
                 MeltingMasthead(
@@ -185,8 +205,9 @@ class _IntroScreenState extends State<IntroScreen> {
 
   /// 디자인 "로그인 바": 좌우 16, 높이 66, 모서리 33, 안쪽 8, Glass.
   /// 로그인(Ink 1.5px 테두리) : 스케치북 만들기(Ink 채움) = 1 : 1.35, 버튼 높이 50.
-  /// 640px 지나면 translateY(140%) → 0(360ms drawer)으로 올라오고 200ms에 나타난다.
-  /// 동작 줄이기에서는 제자리에서 나타나기만 한다.
+  /// 시안(12-02, 하네스 `loginBarAtPx: 640`과 다름): 멈춘 지 0.8초 뒤 translateY(140%) → 0으로
+  /// **바운스**하며 올라온다(560ms easeOutBack, 끝에서 살짝 넘쳤다 제자리). 내리기 시작하면
+  /// 220ms 만에 빠르게 내려간다. 동작 줄이기에서는 제자리에서 나타나고 사라지기만 한다.
   Widget _buildLoginBar(BuildContext context) {
     final visible =
         _showLoginBar ||
@@ -200,11 +221,15 @@ class _IntroScreenState extends State<IntroScreen> {
         excluding: !visible,
         child: AnimatedSlide(
           offset: visible || calm ? Offset.zero : const Offset(0, 1.4),
-          duration: EselMotion.loginBar,
-          curve: EselMotion.drawer,
+          duration: visible
+              ? const Duration(milliseconds: 560)
+              : const Duration(milliseconds: 220),
+          curve: visible ? Curves.easeOutBack : Curves.easeInCubic,
           child: AnimatedOpacity(
             opacity: visible ? 1 : 0,
-            duration: const Duration(milliseconds: 200),
+            duration: visible
+                ? const Duration(milliseconds: 200)
+                : const Duration(milliseconds: 160),
             curve: Curves.easeOut,
             child: EselGlass(
               key: const Key('login-bar'),

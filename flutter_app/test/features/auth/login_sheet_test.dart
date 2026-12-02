@@ -189,7 +189,8 @@ void main() {
 
     await tester.tap(find.text('Apple로 계속하기'));
     await tester.pump();
-    expect(find.text('연결 중...'), findsNWidgets(2));
+    // 시연 모드의 세 버튼(테스트 계정·Apple·Google)이 모두 연결 중으로 바뀐다(시안 12-02).
+    expect(find.text('연결 중...'), findsNWidgets(3));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 

@@ -10,6 +10,8 @@ import '../../../../core/ui/esel_pressable.dart';
 import '../../../issue/domain/models/public_issue.dart';
 import '../../../issue/presentation/issue_photo.dart';
 import '../../../media/presentation/cover_photo.dart';
+import '../../../today/domain/taste/color_taste.dart';
+import '../../../today/presentation/color_view_recorder.dart';
 
 /// 지면의 반응 버튼 상태와 동작. 숫자는 그리지 않는다(P18). 로그인 전에는 누르면 로그인 시트.
 class PageActions {
@@ -50,6 +52,15 @@ class TodayCover extends StatelessWidget {
   final String meta;
   final PageActions actions;
 
+  /// 맨 아래를 종이로 녹일지. 표지가 연달아 오는 팔레트 피드(12-02)에서는 끈다.
+  final bool meltBottom;
+
+  /// 사인·색·한 줄·반응 줄 묶음의 아래 여백. 팔레트 피드는 둥근 부채 버튼 위로 올린다.
+  final double contentBottom;
+
+  /// 화면 읽기용 제목.
+  final String semanticsTitle;
+
   const TodayCover({
     super.key,
     required this.issue,
@@ -59,6 +70,9 @@ class TodayCover extends StatelessWidget {
     required this.leading,
     required this.meta,
     required this.actions,
+    this.meltBottom = true,
+    this.contentBottom = 52,
+    this.semanticsTitle = 'Esel 오늘의 표지',
   });
 
   Color get topColor => issue.inkMasthead ? EselColors.ink : Colors.white;
@@ -71,13 +85,16 @@ class TodayCover extends StatelessWidget {
         ? '${info.nameKo} · 같은 색 $sameColorCount명'
         : info.nameKo;
     const white = Colors.white;
-    return SizedBox(
+    final page = SizedBox(
       height: height,
       child: Stack(
         fit: StackFit.expand,
         children: [
           GestureDetector(
-            onTap: actions.onOpenSpread,
+            onTap: () {
+              ColorTaste.instance.recordOpen(issue.color);
+              actions.onOpenSpread();
+            },
             child: mediaPhotoId(issue.photo) != null
                 ? RemoteMediaPhoto(
                     id: mediaPhotoId(issue.photo)!,
@@ -97,9 +114,11 @@ class TodayCover extends StatelessWidget {
           if (!issue.inkMasthead)
             const _Shade(top: true, height: 300, alpha: 0.4),
           const _Shade(top: false, height: 460, alpha: 0.72),
+          // 표지 맨 아래 14만 종이로 녹여, 다음 지면과 칼선 없이 이어지되 경계는 또렷하게 둔다.
+          if (meltBottom) const PaperMelt(top: false, height: 14),
           Semantics(
             header: true,
-            label: 'Esel 오늘의 표지',
+            label: semanticsTitle,
             child: const SizedBox.shrink(),
           ),
           Positioned(
@@ -134,7 +153,7 @@ class TodayCover extends StatelessWidget {
           Positioned(
             left: 20,
             right: 8,
-            bottom: 52,
+            bottom: contentBottom,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -248,6 +267,7 @@ class TodayCover extends StatelessWidget {
         ],
       ),
     );
+    return ColorViewRecorder(color: issue.color, child: page);
   }
 }
 
@@ -270,7 +290,7 @@ class InnerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final info = EselPaints.of(issue.color);
     final folio = EselTypography.name(fontSize: 16);
-    return Padding(
+    final page = Padding(
       padding: const EdgeInsets.only(bottom: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -286,12 +306,23 @@ class InnerPage extends StatelessWidget {
             ),
           ),
           GestureDetector(
-            onTap: actions.onOpenSpread,
+            onTap: () {
+              ColorTaste.instance.recordOpen(issue.color);
+              actions.onOpenSpread();
+            },
             child: SizedBox(
               height: 500,
-              child: CanvasPhoto(
-                issue: issue,
-                onTag: (_) => actions.onOpenSpread(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CanvasPhoto(
+                    issue: issue,
+                    onTag: (_) => actions.onOpenSpread(),
+                  ),
+                  // 위·아래 끝 8px만 종이로 녹여 칼선을 없앤다(시안 12-02, 경계는 또렷하게).
+                  const PaperMelt(top: true),
+                  const PaperMelt(top: false),
+                ],
               ),
             ),
           ),
@@ -344,6 +375,7 @@ class InnerPage extends StatelessWidget {
         ],
       ),
     );
+    return ColorViewRecorder(color: issue.color, child: page);
   }
 }
 
@@ -505,6 +537,43 @@ class _Stat extends StatelessWidget {
                   filled: selected == true,
                   child: Icon(icon, size: 23, color: color),
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 사진 끝이 종이(paper)로 녹아드는 띠(시안 12-02). 스크롤할 때 사진과 종이 사이에
+/// 칼로 자른 듯한 경계선이 보이지 않게 한다. 누르기는 아래 사진으로 그대로 지나간다.
+class PaperMelt extends StatelessWidget {
+  final bool top;
+  final double height;
+
+  /// 12-02 피드백: 28px는 너무 흐려 경계가 사라졌다. 8px만 녹여 칼선은 없애되 지면 경계는 또렷하게.
+  static const double edge = 8;
+
+  const PaperMelt({super.key, required this.top, this.height = edge});
+
+  @override
+  Widget build(BuildContext context) {
+    const paper = EselColors.paper;
+    return Align(
+      alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+      child: IgnorePointer(
+        child: SizedBox(
+          width: double.infinity,
+          height: height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: top
+                    ? [paper, paper.withValues(alpha: 0)]
+                    : [paper.withValues(alpha: 0), paper],
+              ),
+            ),
+          ),
         ),
       ),
     );

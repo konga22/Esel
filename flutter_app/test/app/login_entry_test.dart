@@ -41,6 +41,9 @@ void main() {
 
       await tester.drag(find.byType(ListView), const Offset(0, -700));
       await tester.pumpAndSettle();
+      // 시안(12-02): 멈춘 지 0.8초 뒤 로그인 바가 바운스하며 올라온다.
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pumpAndSettle();
       final bar = find.descendant(
         of: find.byType(IntroScreen),
         matching: find.byKey(const Key('login-bar')),

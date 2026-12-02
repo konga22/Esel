@@ -128,4 +128,28 @@ void main() {
       0.5,
     );
   });
+
+  testWidgets('추천 안내(12-02)가 있으면 색 이름 아래에 붙고 읽기에도 들어간다', (tester) async {
+    for (final large in [true, false]) {
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 360,
+            child: EselColorPickCard(
+              paint: EselPaint.terracotta,
+              selected: true,
+              onTap: () {},
+              large: large,
+              note: '자주 본 색과 가까워요',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('color-pick-note')), findsOneWidget);
+      expect(find.text('자주 본 색과 가까워요'), findsOneWidget);
+      expect(find.bySemanticsLabel('테라코타, 자주 본 색과 가까워요'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: '넘침 없음');
+    }
+  });
 }
