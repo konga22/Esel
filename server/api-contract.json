@@ -964,6 +964,20 @@
       "test": "test/contracts/share.e2e-spec.ts",
       "status": "done"
     },
+    {
+      "id": "share.page",
+      "method": "GET",
+      "path": "/share-links/:token/page",
+      "access": "public",
+      "feature": "DEV-18",
+      "module": "share",
+      "summary": "앱 없는 사람이 여는 공유 표지 웹 페이지(읽기 전용 HTML, 열 때도 share.open과 같은 공개 권한 검사)",
+      "response": "SharedIssueHtml",
+      "errors": ["NOT_FOUND"],
+      "contracts": ["P01", "P02", "P18"],
+      "test": "test/contracts/share.e2e-spec.ts",
+      "status": "todo"
+    },
 
     {
       "id": "account.updateProfile",
