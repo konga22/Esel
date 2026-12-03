@@ -44,7 +44,7 @@ class FaceAdjustGuide extends StatelessWidget {
       key: const Key('face-adjust-guide'),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: EselColors.photo,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: locating ? EselColors.ink : EselColors.hairline,

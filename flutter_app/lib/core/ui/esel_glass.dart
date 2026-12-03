@@ -33,7 +33,7 @@ class EselGlass extends StatelessWidget {
     this.solid = false,
   });
 
-  static const Color innerLine = Color(0x99FFFFFF);
+  static const Color innerLine = Color(0x14FFFFFF);
   static const BoxShadow floatShadow = BoxShadow(
     color: Color(0x24000000),
     offset: Offset(0, 10),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../design/tokens.g.dart';
 
 /// 에셋 이미지를 안전하게 로드하고 실패 시 에러 폴백을 제공하는 공통 위젯
 class EselAssetImage extends StatelessWidget {
@@ -32,11 +33,11 @@ class EselAssetImage extends StatelessWidget {
             Container(
               width: width,
               height: height,
-              color: const Color(0xFFF0EFEA),
+              color: EselColors.photo,
               child: const Center(
                 child: Icon(
                   Icons.photo_outlined,
-                  color: Color(0xFFB0AEA5),
+                  color: Color(0xFF5E5D58),
                   size: 28,
                 ),
               ),

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Esel 홈 · 오늘의 표지</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&amp;family=DM+Mono&amp;family=Instrument+Sans:wght@400;600&amp;family=Nanum+Myeongjo&amp;family=Noto+Sans+KR:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#121211}
+a{color:#F2F1EB}a:hover{color:#C4C3BB}
+@keyframes esel-heart{0%{transform:scale(0.85)}100%{transform:scale(1)}}
+@keyframes esel-mast-in{from{clip-path:inset(100% 0 0 0);transform:translateY(18px)}to{clip-path:inset(0 0 0 0);transform:none}}
+.esel-heart-on{animation:esel-heart 200ms cubic-bezier(0.23,1,0.32,1)}
+.esel-mast{animation:esel-mast-in 520ms cubic-bezier(0.23,1,0.32,1) both}
+.esel-press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.esel-press:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){.esel-heart-on,.esel-mast{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 393px; height: 852px; overflow: hidden; background: #121211; color: #F2F1EB; font-family: 'Instrument Sans', 'Noto Sans KR', system-ui, sans-serif;">
+  <img src="/_blob/1b35e6c384008536408e110995464b3b" alt="파우더 블루 셔츠를 입고 난간에 기댄 사람" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;">
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 300px; background: linear-gradient(rgba(18,18,17,0.62), rgba(18,18,17,0));"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 470px; background: linear-gradient(rgba(18,18,17,0), rgba(18,18,17,0.55) 40%, rgba(18,18,17,0.9));"></div>
+  <div style="position: absolute; top: 58px; left: 20px; right: 20px; display: flex; justify-content: space-between; font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.02em; color: #C4C3BB;">
+    <span>오늘의 표지</span>
+    <span>Nº 249 · 2026. 9. 6.</span>
+  </div>
+  <h1 class="esel-mast" style="position: absolute; top: 80px; left: 0; right: 0; margin: 0; text-align: center; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-size: 188px; line-height: 0.86; letter-spacing: -0.05em; color: #F2F1EB;">Esel</h1>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 124px; display: flex; flex-direction: column; gap: 12px;">
+    <div style="display: flex; align-items: flex-end; gap: 12px;">
+      <a href="Me.dc.html" style="font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 64px; line-height: 0.9; letter-spacing: -0.03em; text-decoration: none; color: #F2F1EB;">dana</a>
+      <button class="esel-press" onClick="{{ toggleSub }}" aria-pressed="{{ subPressed }}" style="height: 32px; padding: 0 14px; margin-bottom: 6px; border-radius: 8px; border: 0; cursor: pointer; font: 600 14px 'Instrument Sans', 'Noto Sans KR', sans-serif; background: {{ subBg }}; color: {{ subFg }}; box-shadow: inset 0 0 0 1.5px #F2F1EB;">{{ subLabel }}</button>
+      <a href="Detail.dc.html" style="margin-left: auto; margin-bottom: 6px; height: 30px; padding: 0 12px; border-radius: 6px; background: rgba(18,18,17,0.6); display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none;">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 5.8a2.3 2.3 0 1 1 3.2 2.1c-.5.2-.8.6-.8 1.1v.6"></path><path d="M12 9.6 3.8 15.3c-.7.5-.4 1.5.5 1.5h15.4c.9 0 1.2-1 .5-1.5z"></path></svg>
+        착용 3
+      </a>
+    </div>
+    <a href="Gallery.dc.html" style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; text-decoration: none;">
+      <img src="/_blob/e49201a0b1816ce8bd4861bbcbb7635c" alt="" style="width: 72px; height: 36px; object-fit: contain;">
+      파우더 블루 · 같은 색 187명
+    </a>
+    <p style="margin: 0; font-family: 'Nanum Myeongjo', serif; font-size: 22px; line-height: 1.35; letter-spacing: -0.02em;">난간에 기대서, 셔츠 하나로.</p>
+    <div style="display: flex; align-items: center; gap: 4px; margin-left: -12px;">
+      <button class="{{ heartClass }}" onClick="{{ toggleLike }}" aria-pressed="{{ likePressed }}" aria-label="좋아요" style="width: 48px; height: 48px; border: 0; background: none; color: #F2F1EB; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="{{ heartFill }}" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M12 20.2s-7.2-4.4-9.3-8.8C1.2 8.3 3 4.7 6.7 4.7c2.2 0 3.9 1.2 5.3 3 1.4-1.8 3.1-3 5.3-3 3.7 0 5.5 3.6 4 6.7-2.1 4.4-9.3 8.8-9.3 8.8z"></path></svg>
+      </button>
+      <a href="Detail.dc.html" aria-label="한 줄 남기기" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M12 4.6c4.6 0 8 3 8 6.9s-3.4 6.9-8 6.9c-1 0-2-.1-2.9-.4L5 19.4l1.2-3.3C4.8 14.8 4 13.2 4 11.5c0-3.9 3.4-6.9 8-6.9z"></path></svg>
+      </a>
+      <button onClick="{{ toggleSave }}" aria-pressed="{{ savePressed }}" aria-label="저장" style="width: 48px; height: 48px; border: 0; background: none; color: #F2F1EB; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="{{ saveFill }}" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M6.5 4h11v16l-5.5-3.9L6.5 20z"></path></svg>
+      </button>
+      <a href="Detail.dc.html" style="margin-left: auto; height: 48px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; text-decoration: none;">
+        자세히 보기
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"></path></svg>
+      </a>
+    </div>
+  </div>
+  <div style="position: absolute; left: 0; bottom: 0; width: 393px; height: 110px;">
+    <dc-import name="TabBar" active="home" accent="#C1945F" hint-size="393px,110px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { liked: false, saved: false, sub: false }; }
+  renderVals() {
+    const s = this.state;
+    return {
+      heartClass: s.liked ? 'esel-heart-on' : '',
+      heartFill: s.liked ? 'currentColor' : 'none',
+      likePressed: s.liked ? 'true' : 'false',
+      toggleLike: () => this.setState({ liked: !s.liked }),
+      saveFill: s.saved ? 'currentColor' : 'none',
+      savePressed: s.saved ? 'true' : 'false',
+      toggleSave: () => this.setState({ saved: !s.saved }),
+      subLabel: s.sub ? '구독 중' : '구독',
+      subBg: s.sub ? '#F2F1EB' : 'transparent',
+      subFg: s.sub ? '#121211' : '#F2F1EB',
+      subPressed: s.sub ? 'true' : 'false',
+      toggleSub: () => this.setState({ sub: !s.sub })
+    };
+  }
+}
+</script>
+</body>
+</html>

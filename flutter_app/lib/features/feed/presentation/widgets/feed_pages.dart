@@ -3,6 +3,7 @@ import '../../../media/presentation/remote_media_photo.dart';
 import '../../../issue/presentation/canvas_photo.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
+import '../../../../core/design/theme.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
 import '../../../../core/ui/esel_pressable.dart';
@@ -60,7 +61,7 @@ class TodayCover extends StatelessWidget {
     required this.actions,
   });
 
-  Color get topColor => issue.inkMasthead ? EselColors.ink : Colors.white;
+  Color get topColor => issue.inkMasthead ? EselTheme.photoInk : Colors.white;
 
   @override
   Widget build(BuildContext context) {
@@ -365,7 +366,7 @@ class HeldBackNotice extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(20, 8, 20, 30),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: EselColors.photo,
         borderRadius: BorderRadius.circular(EselRadius.colorPick),
         border: Border.all(color: EselColors.hairline),
       ),
@@ -444,7 +445,7 @@ class _SubscribePill extends StatelessWidget {
               subscribed ? '구독 중' : '구독',
               style: EselTypography.label(
                 fontSize: 13,
-                color: subscribed ? EselColors.ink : Colors.white,
+                color: subscribed ? EselTheme.photoInk : Colors.white,
               ),
             ),
           ),
@@ -548,9 +549,9 @@ class FeatureCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: EselColors.photo,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFECECE8)),
+          border: Border.all(color: EselColors.hairline),
         ),
         child: Stack(
           children: [

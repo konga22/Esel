@@ -2,6 +2,7 @@ enum AppTab {
   feed, // 피드 (C1)
   stand, // 팔레트 (C4)
   publish, // 오늘의 캔버스 만들기 (C6)
+  color, // 색상 변경 (2026-12-03 5칸 탭바)
   shelf, // 스케치북 (C5)
   me, // 스케치북 (M1)
 }

@@ -60,11 +60,22 @@ const luminance = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-function tokensSource(manifest, PAINT, COLOR_ORDER) {
+// 2026-12-03 암실(darkroom) 결정: 앱 색은 docs/design-system/tokens.json의 dark 테마로 바꾼다.
+// 이름(paper·ink…)은 그대로 두고 값만 바꿔서, paper = 바탕, ink = 글자라는 쓰임이 그대로 맞는다.
+function darkroomOverride(darkroom) {
+  const d = darkroom.themes.dark;
+  return {
+    colors: { paper: d.canvas, ink: d.ink, muted: d.muted, hairline: d.hairlineSolid, sub: d.sub, line: d.hairlineStrongSolid, photo: d.surface, error: d.error },
+    glassBackground: d.glass,
+  };
+}
+
+function tokensSource(manifest, PAINT, COLOR_ORDER, darkroom) {
   const t = manifest.designTokens;
   const scale = manifest.tokenScale;
-  const glass = manifest.glass;
-  const colors = { ...Object.fromEntries(Object.entries(t).filter(([, v]) => v.startsWith('#'))), ...scale.colors };
+  const dr = darkroom ? darkroomOverride(darkroom) : null;
+  const glass = dr ? { ...manifest.glass, background: dr.glassBackground, fallback: t.paper } : manifest.glass;
+  const colors = { ...Object.fromEntries(Object.entries(t).filter(([, v]) => v.startsWith('#'))), ...scale.colors, ...(dr ? dr.colors : {}) };
   const easingName = { out: 'easeOut' };
   const dark = COLOR_ORDER.filter((k) => luminance(PAINT[k].hex) < 0.25);
   const out = [
@@ -171,7 +182,10 @@ function tokensSource(manifest, PAINT, COLOR_ORDER) {
 
 export async function generated() {
   const { manifest, dev, PAINT, COLOR_ORDER } = await load();
-  return { [FEATURES_MD]: featuresMarkdown(dev), [TOKENS]: tokensSource(manifest, PAINT, COLOR_ORDER) };
+  const darkroom = manifest.designSystem?.theme === 'darkroom'
+    ? JSON.parse(await readFile(path.join(root, manifest.designSystem.tokens), 'utf8'))
+    : null;
+  return { [FEATURES_MD]: featuresMarkdown(dev), [TOKENS]: tokensSource(manifest, PAINT, COLOR_ORDER, darkroom) };
 }
 
 export async function checkDev() {

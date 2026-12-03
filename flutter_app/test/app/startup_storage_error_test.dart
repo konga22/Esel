@@ -50,9 +50,9 @@ void main() {
       );
       await tester.pumpWidget(const EselApp());
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('menu-capsule')), findsOneWidget);
+      expect(find.byKey(const Key('tab-bar')), findsOneWidget);
       expect(find.textContaining('기기 보관함을 열지 못했어요'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('만들기'));
+      await tester.tap(find.bySemanticsLabel('옷 등록'));
       await tester.pumpAndSettle();
       expect(find.textContaining('기기 보관함을 다시 읽은 뒤 편집해 주세요'), findsOneWidget);
       expect(tester.takeException(), isNull);

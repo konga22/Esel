@@ -25,7 +25,7 @@ class FaceAvatar extends StatelessWidget {
           width: size,
           height: size,
           child: ColoredBox(
-            color: const Color(0xFFE9E9E6),
+            color: EselColors.photo,
             child: PhotoRatioBuilder(
               image: image,
               builder: (context, ratio) {

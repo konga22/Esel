@@ -27,7 +27,7 @@ class LoginSheet extends StatefulWidget {
   final bool emailSignUp;
 
   /// 시트 뒤 표지를 덮는 색. 디자인 rgba(20, 20, 18, 0.32).
-  static const Color barrierColor = Color(0x52141412);
+  static const Color barrierColor = Color(0x8C000000);
 
   const LoginSheet({
     super.key,
@@ -80,7 +80,7 @@ class LoginSheet extends StatefulWidget {
 }
 
 class _LoginSheetState extends State<LoginSheet> {
-  static const Color _divider = Color(0xFFD3D4CE);
+  static const Color _divider = EselColors.line;
 
   bool _showEmailView = false;
 
@@ -131,7 +131,7 @@ class _LoginSheetState extends State<LoginSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0x40292A27),
+                color: EselColors.line,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -320,7 +320,7 @@ class _LoginOption extends StatelessWidget {
         height: EselSizes.button,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: dark ? EselColors.ink : Colors.white,
+          color: dark ? EselColors.ink : EselColors.photo,
           borderRadius: BorderRadius.circular(EselSizes.button / 2),
           border: dark ? null : Border.all(color: EselColors.line),
         ),
