@@ -256,7 +256,7 @@ Content-Type: application/json
 
 1. `EmailSignupDto`가 이메일 형식과 비밀번호 길이(8~128자)를 검사한다.
 2. 이메일 앞뒤 공백을 지우고 소문자로 바꾼다.
-3. 같은 이메일의 짧은 시간 반복 요청은 `SignupRateLimiter`가 429로 막는다.
+3. 같은 이메일의 짧은 시간 반복 요청은 `SignupRateLimiter`가 429로 막는다(1분에 5번). 1분이 지난 기록은 1분에 한 번씩 메모리에서 정리한다.
 4. 비밀번호를 Node 내장 `crypto.scrypt`와 무작위 salt로 해시한다.
 5. access/refresh token을 `randomBytes(32)`로 만들고, DB에는 SHA-256 해시만 저장한다.
 6. `User`, `EmailCredential`, `AuthSession` 생성을 하나의 Prisma 트랜잭션으로 처리한다.
