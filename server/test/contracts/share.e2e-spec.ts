@@ -223,4 +223,30 @@ describe('DEV-18 공유', () => {
       .expect(404);
     expect(response.body.error.code).toBe('NOT_FOUND');
   });
+  // share.page · 접근: public · 응답: SharedIssueHtml(HTML 문자열) · 계약: P01, P02, P18
+  // 2026-12-02 서버 담당 결정: 주소 A안, 링크는 서버가 webPath를 내려주고 앱이 앞부분을 붙임, 이번 범위는 표지만.
+  it.todo(
+    'GET /api/share-links/:token/page: 지난 날짜의 공개 표지를 사진·사인·호수·색·한 줄로 그린 HTML → 200',
+  );
+  it.todo(
+    'GET /api/share-links/:token/page: 없거나 지운 링크, 잠긴 표지, 비로그인의 오늘 표지 → 404 NOT_FOUND',
+  );
+  it.todo(
+    'GET /api/share-links/:token/page: 트윈 공유 링크(이번 범위는 표지만) → 404 NOT_FOUND',
+  );
+  it.todo(
+    '합격 기준: 볼 수 없는 링크는 JSON 오류가 아니라 "볼 수 없는 표지예요" HTML이고, 잠김·삭제를 구분하지 않음',
+  );
+  it.todo(
+    '합격 기준(P18): 페이지 HTML에 반응 숫자(likeCount·scrapCount·lineCount·subscriberCount)와 사용자·호 내부 ID가 없음',
+  );
+  it.todo(
+    '합격 기준: 캡션·제호의 HTML 특수문자는 이스케이프되어 스크립트로 실행되지 않음',
+  );
+  it.todo(
+    '합격 기준: Content-Type text/html; charset=utf-8, Cache-Control private, no-store, robots noindex, 스크립트·외부 글꼴 없음',
+  );
+  it.todo(
+    '합격 기준: 공유 링크를 만들면 응답에 webPath(/api/share-links/<token>/page)가 있고 기존 path도 그대로 있음',
+  );
 });
