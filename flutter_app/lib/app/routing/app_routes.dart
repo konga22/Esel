@@ -18,4 +18,5 @@ enum ActiveScreen {
   twin, // 트윈 (T1~T10)
   settings, // 나의 설정 (S1~S6)
   authorShelf, // 타인 스케치북 (C5)
+  galleryShorts, // 갤러리 피드 세로 넘김 보기(2026-12-07)
 }

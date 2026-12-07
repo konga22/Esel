@@ -9,6 +9,7 @@ import '../features/challenges/domain/challenge.dart';
 import '../features/challenges/presentation/challenge_screen.dart';
 import '../features/collections/presentation/collection_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../core/design/theme.dart';
 import '../core/design/tokens.g.dart';
 import '../core/ui/esel_tab_bar.dart';
@@ -33,6 +34,7 @@ import '../features/publishing/presentation/screens/publish_screen.dart';
 import '../features/records/presentation/screens/monthly_record_screen.dart';
 import '../features/sharing/presentation/widgets/share_sheet.dart';
 import '../features/stand/presentation/screens/stand_screen.dart';
+import '../features/stand/presentation/screens/gallery_shorts_screen.dart';
 import '../features/twin/presentation/screens/twin_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import 'dependencies/service_locator.dart';
@@ -56,6 +58,13 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
   AppTab _currentTab = AppTab.feed;
   ActiveScreen _activeScreen = ActiveScreen.main;
   String? _authorShelfOwnerId;
+
+  /// 갤러리 피드에서 연 세로 넘김 보기의 캔버스들과 지금 장.
+  List<PublicIssue>? _shortsIssues;
+  int _shortsIndex = 0;
+
+  /// 내리면 탭바가 아래로 숨고, 올리면 다시 나온다(2026-12-07).
+  bool _barHidden = false;
 
   /// 마이페이지 격자에서 누른 캔버스. 세로 목록(AppTab.shelf)이 그 장까지 내려 준다.
   String? _shelfFocusId;
@@ -359,8 +368,12 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
           }
           if (_currentTab == AppTab.publish) return;
           setState(() {
-            if (_activeScreen != ActiveScreen.main) {
+            if (_activeScreen == ActiveScreen.authorShelf &&
+                _shortsIssues != null) {
+              _activeScreen = ActiveScreen.galleryShorts;
+            } else if (_activeScreen != ActiveScreen.main) {
               _activeScreen = ActiveScreen.main;
+              _shortsIssues = null;
             } else {
               _currentTab = _currentTab == AppTab.shelf
                   ? AppTab.me
@@ -569,15 +582,45 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
             viewer: _sl.todayController.viewer,
             viewerId: auth.currentSession?.userId,
             onSelectIssue: (issue, _) => _openIssue(context, issue),
-            onBack: () => setState(() => _activeScreen = ActiveScreen.main),
-          ),
-          Positioned(
-            left: EselTabBar.side,
-            right: EselTabBar.side,
-            bottom: EselTabBar.bottomOf(context),
-            child: _buildTabBar(),
-          ),
+            onBack: () => setState(() {
+              _barHidden = false;
+              _activeScreen = _shortsIssues != null
+                  ? ActiveScreen.galleryShorts
+                  : ActiveScreen.main;
+            }),
+          ).withAutoHide(_onUserScroll),
+          _floatingTabBar(context),
         ],
+        ),
+      );
+    }
+
+    // 7-1. 서브스크린: 갤러리 피드 세로 넘김 보기(쇼츠 버튼 배치).
+    final shorts = _shortsIssues;
+    if (_activeScreen == ActiveScreen.galleryShorts && shorts != null) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          children: [
+            GalleryShortsScreen(
+              issues: shorts,
+              initialIndex: _shortsIndex,
+              reactionsController: _sl.reactionsController,
+              bottomInset: _barHidden
+                  ? EselTabBar.bottomOf(context)
+                  : EselTabBar.topOf(context) + 12,
+              onPageChanged: (i) => _shortsIndex = i,
+              onBack: _closeShorts,
+              onOpenAuthor: _openAuthorShelf,
+              onOpenIssue: (issue) => _openIssue(context, issue),
+              onOpenColor: (color) {
+                _sl.standController.selectTab(PaletteTab.colors);
+                _sl.standController.select(color);
+                _closeShorts();
+              },
+            ).withAutoHide(_onUserScroll),
+            _floatingTabBar(context),
+          ],
         ),
       );
     }
@@ -587,16 +630,10 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
       backgroundColor: EselTokens.paper,
       body: Stack(
         children: [
-          _buildActiveTabScreen(context),
+          _buildActiveTabScreen(context).withAutoHide(_onUserScroll),
           // 2026-12-03 5칸 탭바: 좌우 14, 화면 아래 26(홈 인디케이터가 더 높으면 그 위).
           // 옷 등록(만들기)은 전체 화면 편집기라 탭바를 숨긴다.
-          if (_currentTab != AppTab.publish)
-            Positioned(
-              left: EselTabBar.side,
-              right: EselTabBar.side,
-              bottom: EselTabBar.bottomOf(context),
-              child: _buildTabBar(),
-            ),
+          if (_currentTab != AppTab.publish) _floatingTabBar(context),
         ],
       ),
     );
@@ -613,11 +650,80 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
     }
   }
 
+  /// 갤러리 피드 칸을 누르면: 지금 갤러리에 보이는 캔버스를 세로로 넘겨 보는 화면.
+  /// 미리보기(잠긴 색 방)면 보이는 석 장만 넘긴다.
+  void _openShorts(PublicIssue issue) {
+    final c = _sl.standController;
+    var list = List<PublicIssue>.of(c.tiles);
+    if (c.shelf?.isPreview == true) list = list.take(3).toList();
+    var index = list.indexWhere((e) => e.id == issue.id);
+    if (index < 0) {
+      list = [issue];
+      index = 0;
+    }
+    setState(() {
+      _shortsIssues = list;
+      _shortsIndex = index;
+      _barHidden = false;
+      _activeScreen = ActiveScreen.galleryShorts;
+    });
+  }
+
+  void _closeShorts() => setState(() {
+    _shortsIssues = null;
+    _barHidden = false;
+    _activeScreen = ActiveScreen.main;
+    _currentTab = AppTab.stand;
+  });
+
+  /// 세로로 내리면(손가락을 위로) 탭바를 숨기고, 올리면 다시 보인다. 맨 위에서는 늘 보인다.
+  bool _onUserScroll(UserScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    var hide = switch (n.direction) {
+      ScrollDirection.reverse => true,
+      ScrollDirection.forward => false,
+      ScrollDirection.idle => _barHidden,
+    };
+    if (n.metrics.pixels <= n.metrics.minScrollExtent) hide = false;
+    if (hide != _barHidden) setState(() => _barHidden = hide);
+    return false;
+  }
+
+  /// 떠 있는 탭바. 숨을 때는 아래로 빠르게 빠지고, 나올 때는 탭바 점과 같은 스프링으로 올라온다.
+  Widget _floatingTabBar(BuildContext context) {
+    final calm = MediaQuery.disableAnimationsOf(context);
+    final hidden = _barHidden;
+    return Positioned(
+      left: EselTabBar.side,
+      right: EselTabBar.side,
+      bottom: EselTabBar.bottomOf(context),
+      child: IgnorePointer(
+        ignoring: hidden,
+        child: AnimatedSlide(
+          offset: hidden ? const Offset(0, 1.6) : Offset.zero,
+          duration: calm
+              ? Duration.zero
+              : Duration(milliseconds: hidden ? 240 : 420),
+          curve: hidden ? const Cubic(0.4, 0, 1, 1) : EselTabBar.springTab,
+          child: AnimatedOpacity(
+            opacity: hidden ? 0 : 1,
+            duration: calm
+                ? Duration.zero
+                : Duration(milliseconds: hidden ? 200 : 260),
+            child: _buildTabBar(),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 다른 사람의 스케치북으로. 내 이름을 누르면 내 스케치북으로 간다.
   void _openAuthorShelf(String ownerId) {
     setState(() {
+      _barHidden = false;
       if (ownerId == _sl.authController.currentSession?.userId) {
         _activeScreen = ActiveScreen.main;
+        _shortsIssues = null;
         _currentTab = AppTab.shelf;
       } else {
         _authorShelfOwnerId = ownerId;
@@ -731,7 +837,7 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
           viewer: today.viewer,
           viewerId: session.userId,
           onMakeTodayIssue: () => setState(() => _currentTab = AppTab.publish),
-          onSelectCover: (issue) => _openAuthorShelf(issue.ownerId),
+          onSelectCover: _openShorts,
           onOpenColorChange: () => setState(() => _currentTab = AppTab.color),
         );
 
@@ -887,7 +993,9 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
   /// 2026-12-03 5칸 탭바: 홈 · 갤러리 피드 · 옷 등록 · 색상 변경 · 내 정보.
   /// 남의 스케치북처럼 탭 밖 화면에서는 점을 숨긴다.
   Widget _buildTabBar() {
-    final index = _activeScreen != ActiveScreen.main
+    final index = _activeScreen == ActiveScreen.galleryShorts
+        ? 1
+        : _activeScreen != ActiveScreen.main
         ? null
         : switch (_currentTab) {
             AppTab.feed => 0,
@@ -923,6 +1031,8 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
     }
     setState(() {
       _activeScreen = ActiveScreen.main;
+      _shortsIssues = null;
+      _barHidden = false;
       _currentTab = tab;
     });
   }
@@ -956,4 +1066,10 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+extension on Widget {
+  /// 이 화면의 세로 스크롤을 탭바 숨김에 알린다.
+  Widget withAutoHide(bool Function(UserScrollNotification) onScroll) =>
+      NotificationListener<UserScrollNotification>(onNotification: onScroll, child: this);
 }

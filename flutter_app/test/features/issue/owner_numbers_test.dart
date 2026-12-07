@@ -114,11 +114,19 @@ void main() {
       find.byKey(const ValueKey('palette-cover-selin-2026-09-06')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('자세히 보기').first);
+    // 갤러리 칸은 세로 넘김 보기(쇼츠 배치)로 열리고, 오른쪽 "한 줄"이 자세히 보기를 연다.
+    expect(find.byKey(const Key('gallery-shorts')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shorts-line')).first);
     await tester.pumpAndSettle();
     expect(find.byType(IssueBottomSheet), findsOneWidget);
     expect(find.textContaining('나에게만 보여요'), findsNothing);
-    expect(find.text('좋아요'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(IssueBottomSheet),
+        matching: find.text('좋아요'),
+      ),
+      findsNothing,
+    );
     semantics.dispose();
   });
 }

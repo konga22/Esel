@@ -235,7 +235,7 @@ class _StandScreenState extends State<StandScreen> {
     key: ValueKey('palette-cover-${issue.id}'),
     onTap: () => widget.onSelectCover(issue),
     child: Semantics(
-      label: '${issue.masthead}의 스케치북 보기',
+      label: '${issue.masthead}의 캔버스 크게 보기',
       child: CanvasPhoto(issue: issue, thumbnail: true),
     ),
   );
@@ -470,7 +470,7 @@ class _StandScreenState extends State<StandScreen> {
         key: ValueKey('palette-cover-${issue.id}'),
         onTap: () => widget.onSelectCover(issue),
         child: Semantics(
-          label: '${issue.masthead}의 스케치북 보기',
+          label: '${issue.masthead}의 캔버스 크게 보기',
           child: SizedBox(
             height: height,
             child: ColoredBox(

@@ -48,7 +48,7 @@ void main() {
   double tabCenter(WidgetTester tester, String label) =>
       tester.getCenter(find.byKey(ValueKey('tab-${labels.indexOf(label)}'))).dx;
 
-  testWidgets('5칸 탭바: 좌우 14, 높이 74 글라스, 모든 칸 48 이상', (tester) async {
+  testWidgets('5칸 탭바: 좌우 14, 높이 60 글라스, 모든 칸 48 이상', (tester) async {
     usePhone(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(const EselApp());
@@ -56,7 +56,7 @@ void main() {
 
     final bar = find.byKey(const Key('tab-bar'));
     expect(bar, findsOneWidget);
-    expect(tester.getSize(bar), const Size(480 - 28, 74));
+    expect(tester.getSize(bar), const Size(480 - 28, 60));
     expect(tester.getTopLeft(bar).dx, 14);
     expect(tester.widget<EselGlass>(bar).solid, isFalse);
     expect(backdropIn(bar), findsOneWidget);
