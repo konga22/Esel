@@ -26,6 +26,13 @@ describe('DEV-18 공유', () => {
     await prisma.issue.deleteMany({
       where: { author: { email: { endsWith: '@share.e2e.test' } } },
     });
+    await prisma.twin.deleteMany({
+      where: {
+        participations: {
+          some: { user: { email: { endsWith: '@share.e2e.test' } } },
+        },
+      },
+    });
     await prisma.user.deleteMany({
       where: { email: { endsWith: '@share.e2e.test' } },
     });
@@ -99,6 +106,7 @@ describe('DEV-18 공유', () => {
     expect(response.body).toEqual({
       token: expect.any(String),
       path: `/api/share-links/${response.body.token}`,
+      webPath: `/api/share-links/${response.body.token}/page`,
       createdAt: expect.any(String),
     });
     expect(JSON.stringify(response.body)).not.toMatch(
@@ -225,28 +233,175 @@ describe('DEV-18 공유', () => {
   });
   // share.page · 접근: public · 응답: SharedIssueHtml(HTML 문자열) · 계약: P01, P02, P18
   // 2026-12-02 서버 담당 결정: 주소 A안, 링크는 서버가 webPath를 내려주고 앱이 앞부분을 붙임, 이번 범위는 표지만.
-  it.todo(
-    'GET /api/share-links/:token/page: 지난 날짜의 공개 표지를 사진·사인·호수·색·한 줄로 그린 HTML → 200',
-  );
-  it.todo(
-    'GET /api/share-links/:token/page: 없거나 지운 링크, 잠긴 표지, 비로그인의 오늘 표지 → 404 NOT_FOUND',
-  );
-  it.todo(
-    'GET /api/share-links/:token/page: 트윈 공유 링크(이번 범위는 표지만) → 404 NOT_FOUND',
-  );
-  it.todo(
-    '합격 기준: 볼 수 없는 링크는 JSON 오류가 아니라 "볼 수 없는 표지예요" HTML이고, 잠김·삭제를 구분하지 않음',
-  );
-  it.todo(
-    '합격 기준(P18): 페이지 HTML에 반응 숫자(likeCount·scrapCount·lineCount·subscriberCount)와 사용자·호 내부 ID가 없음',
-  );
-  it.todo(
-    '합격 기준: 캡션·제호의 HTML 특수문자는 이스케이프되어 스크립트로 실행되지 않음',
-  );
-  it.todo(
-    '합격 기준: Content-Type text/html; charset=utf-8, Cache-Control private, no-store, robots noindex, 스크립트·외부 글꼴 없음',
-  );
-  it.todo(
-    '합격 기준: 공유 링크를 만들면 응답에 webPath(/api/share-links/<token>/page)가 있고 기존 path도 그대로 있음',
-  );
+  async function shareIssue(ownerToken: string, issueId: string) {
+    const response = await request(app.getHttpServer())
+      .post('/api/share-links')
+      .set(auth(ownerToken))
+      .send({ issueId })
+      .expect(201);
+    return response.body.token as string;
+  }
+
+  const openPage = (token: string, status: number) =>
+    request(app.getHttpServer())
+      .get(`/api/share-links/${token}/page`)
+      .expect(status);
+
+  it('GET /api/share-links/:token/page: 지난 날짜의 공개 표지를 사진·사인·호수·색·한 줄로 그린 HTML → 200', async () => {
+    const owner = await signup('page-owner');
+    const target = await issue(owner.id, {
+      date: new Date('2020-01-02T00:00:00.000Z'),
+      issueNumber: 7,
+    });
+    const token = await shareIssue(owner.token, target.id);
+    const response = await request(app.getHttpServer())
+      .get(`/api/share-links/${token}/page`)
+      .expect(200);
+    expect(response.text).toContain(
+      `src="/api/media/${target.mediaId}?size=original"`,
+    );
+    expect(response.text).toContain(`<h1>${owner.masthead}</h1>`);
+    expect(response.text).toContain('No.7 · 2020.01.02');
+    expect(response.text).toContain('세이지');
+    expect(response.text).toContain('<figcaption>공유할 표지</figcaption>');
+  });
+
+  it('GET /api/share-links/:token/page: 없거나 지운 링크, 잠긴 표지, 비로그인의 오늘 표지 → 404 NOT_FOUND', async () => {
+    await openPage('not-a-link', 404);
+
+    const owner = await signup('page-gone');
+    const deleted = await pastIssue(owner.id);
+    const deletedToken = await shareIssue(owner.token, deleted.id);
+    await prisma.issue.update({
+      where: { id: deleted.id },
+      data: { deletedAt: new Date() },
+    });
+    await openPage(deletedToken, 404);
+
+    const todayOwner = await signup('page-today');
+    const today = await issue(todayOwner.id, {
+      date: new Date(`${serviceDate(new Date(), timeZone)}T00:00:00.000Z`),
+      publishedAt: new Date(),
+    });
+    const todayToken = await shareIssue(todayOwner.token, today.id);
+    await openPage(todayToken, 404);
+  });
+
+  it('GET /api/share-links/:token/page: 트윈 공유 링크(이번 범위는 표지만) → 404 NOT_FOUND', async () => {
+    const owner = await signup('page-twin');
+    const date = new Date('2020-01-01T00:00:00.000Z');
+    const media = await prisma.mediaAsset.create({
+      data: {
+        ownerId: owner.id,
+        storageKey: `share/${randomUUID()}`,
+        status: 'READY',
+        mimeType: 'image/jpeg',
+        sizeBytes: 24,
+      },
+    });
+    const twin = await prisma.twin.create({
+      data: {
+        serviceDate: date,
+        status: 'ACCEPTED',
+        publishedAt: date,
+        participations: {
+          create: {
+            userId: owner.id,
+            serviceDate: date,
+            role: 'INVITER',
+            post: { create: { mediaId: media.id, colorId: 'sage' } },
+          },
+        },
+      },
+    });
+    const link = await request(app.getHttpServer())
+      .post('/api/share-links')
+      .set(auth(owner.token))
+      .send({ twinId: twin.id })
+      .expect(201);
+    // JSON으로 열면 트윈이 보이지만, 웹 페이지는 이번 범위가 표지뿐이라 404다.
+    await request(app.getHttpServer())
+      .get(`/api/share-links/${link.body.token}`)
+      .expect(200);
+    await openPage(link.body.token, 404);
+  });
+
+  it('합격 기준: 볼 수 없는 링크는 JSON 오류가 아니라 "볼 수 없는 표지예요" HTML이고, 잠김·삭제를 구분하지 않음', async () => {
+    const owner = await signup('page-same');
+    const deleted = await pastIssue(owner.id);
+    const deletedToken = await shareIssue(owner.token, deleted.id);
+    await prisma.issue.update({
+      where: { id: deleted.id },
+      data: { deletedAt: new Date() },
+    });
+    const missing = await openPage('not-a-link', 404);
+    const gone = await openPage(deletedToken, 404);
+    expect(missing.headers['content-type']).toBe('text/html; charset=utf-8');
+    expect(missing.text).toContain('볼 수 없는 표지예요');
+    expect(missing.text).not.toContain('"error"');
+    expect(gone.text).toBe(missing.text);
+  });
+
+  it('합격 기준(P18): 페이지 HTML에 반응 숫자(likeCount·scrapCount·lineCount·subscriberCount)와 사용자·호 내부 ID가 없음', async () => {
+    const owner = await signup('page-p18');
+    const target = await pastIssue(owner.id);
+    const token = await shareIssue(owner.token, target.id);
+    const response = await openPage(token, 200);
+    expect(response.text).not.toMatch(
+      /likeCount|scrapCount|lineCount|subscriberCount|좋아요|구독자/,
+    );
+    expect(response.text).not.toContain(owner.id);
+    expect(response.text).not.toContain(target.id);
+  });
+
+  it('합격 기준: 캡션·제호의 HTML 특수문자는 이스케이프되어 스크립트로 실행되지 않음', async () => {
+    const owner = await signup('page-escape');
+    // 사인(제호)은 DB 제약이 영문·숫자만 받아서 특수문자를 넣을 수 없다. 사인의 이스케이프는 단위 테스트(share-page.render.spec.ts)가 확인한다.
+    const target = await pastIssue(owner.id);
+    await prisma.issue.update({
+      where: { id: target.id },
+      data: { caption: '<script>alert(1)</script> "x" & <b>' },
+    });
+    const token = await shareIssue(owner.token, target.id);
+    const response = await openPage(token, 200);
+    expect(response.text).not.toContain('<script');
+    expect(response.text).not.toContain('<b>');
+    expect(response.text).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(response.text).toContain('&quot;x&quot; &amp; &lt;b&gt;');
+  });
+
+  it('합격 기준: Content-Type text/html; charset=utf-8, Cache-Control private, no-store, robots noindex, 스크립트·외부 글꼴 없음', async () => {
+    const owner = await signup('page-headers');
+    const target = await pastIssue(owner.id);
+    const token = await shareIssue(owner.token, target.id);
+    for (const response of [
+      await openPage(token, 200),
+      await openPage('not-a-link', 404),
+    ]) {
+      expect(response.headers['content-type']).toBe('text/html; charset=utf-8');
+      expect(response.headers['cache-control']).toBe('private, no-store');
+      expect(response.headers['x-robots-tag']).toContain('noindex');
+      expect(response.headers['content-security-policy']).toContain(
+        "default-src 'none'",
+      );
+      expect(response.text).toContain(
+        '<meta name="robots" content="noindex, nofollow">',
+      );
+      expect(response.text).not.toMatch(/<script|<link|@import|https?:\/\//i);
+    }
+  });
+
+  it('합격 기준: 공유 링크를 만들면 응답에 webPath(/api/share-links/<token>/page)가 있고 기존 path도 그대로 있음', async () => {
+    const owner = await signup('page-webpath');
+    const target = await pastIssue(owner.id);
+    const response = await request(app.getHttpServer())
+      .post('/api/share-links')
+      .set(auth(owner.token))
+      .send({ issueId: target.id })
+      .expect(201);
+    expect(response.body.path).toBe(`/api/share-links/${response.body.token}`);
+    expect(response.body.webPath).toBe(
+      `/api/share-links/${response.body.token}/page`,
+    );
+  });
 });

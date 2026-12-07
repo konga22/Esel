@@ -8,6 +8,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateShareLinkDto } from './dto/create-share-link.dto.js';
 import { ShareLinkDto } from './dto/share-link.dto.js';
 import {
+  renderSharedIssuePage,
+  renderUnavailablePage,
+} from './share-page.render.js';
+import {
   SharedIssueDto,
   SharedIssuePublicDto,
 } from './dto/shared-issue-public.dto.js';
@@ -137,6 +141,26 @@ export class ShareService {
     };
   }
 
+  /**
+   * 앱 없는 사람이 브라우저로 여는 표지 페이지. 브라우저는 로그인 토큰을 보내지 않으므로
+   * 항상 비로그인 기준으로 open()과 같은 공개 권한 검사를 한다(지난 날짜의 공개 표지만).
+   * 볼 수 없으면 JSON 오류 대신 같은 안내 HTML로 404를 돌려준다. 잠김·삭제·트윈을 구분하지 않는다.
+   */
+  async page(token: string): Promise<{ status: 200 | 404; html: string }> {
+    try {
+      const shared = await this.open(null, token);
+      if (shared.kind !== 'ISSUE' || !shared.issue) {
+        return { status: 404, html: renderUnavailablePage() };
+      }
+      return { status: 200, html: renderSharedIssuePage(shared.issue) };
+    } catch (error) {
+      if (error instanceof AppException && error.code === 'NOT_FOUND') {
+        return { status: 404, html: renderUnavailablePage() };
+      }
+      throw error;
+    }
+  }
+
   async create(
     userId: string,
     input: CreateShareLinkDto,
@@ -178,6 +202,7 @@ export class ShareService {
     return {
       token,
       path: `/api/share-links/${token}`,
+      webPath: `/api/share-links/${token}/page`,
       createdAt: link.createdAt.toISOString(),
     };
   }
