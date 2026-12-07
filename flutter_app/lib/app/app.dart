@@ -29,6 +29,8 @@ import '../features/feed/presentation/widgets/feed_pages.dart';
 import '../features/issue/data/demo_issue_catalog.dart';
 import '../features/stand/domain/rules/same_color_rule.dart';
 import '../features/moderation/presentation/widgets/moderation_sheet.dart';
+import '../features/moderation/domain/report.dart';
+import '../features/moderation/presentation/widgets/report_sheet.dart';
 import '../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../features/publishing/presentation/screens/publish_screen.dart';
 import '../features/records/presentation/screens/monthly_record_screen.dart';
@@ -89,6 +91,8 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
     _sl.todayController.addListener(_onTodayChanged);
     _sl.reactionsController.addListener(_onTodayChanged);
     _sl.localLibrary?.addListener(_onTodayChanged);
+    // 마이페이지 친구 숫자가 친구 목록을 따라가게 한다(DEV-16).
+    _sl.friendsController.addListener(_onTodayChanged);
     WidgetsBinding.instance.addObserver(this);
     _sl.todayController.watchMidnight();
     _onAuthChanged();
@@ -102,6 +106,7 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
     _sl.todayController.removeListener(_onTodayChanged);
     _sl.reactionsController.removeListener(_onTodayChanged);
     _sl.localLibrary?.removeListener(_onTodayChanged);
+    _sl.friendsController.removeListener(_onTodayChanged);
     super.dispose();
   }
 
@@ -127,6 +132,14 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
       _pendingChallenge = null;
       _previousIssueId = null;
       _sl.magazineController.clear();
+      _sl.profileBioController?.clear();
+      _sl.scrapsController?.clear();
+      // 친구 목록은 계정마다 다르다. 이전 계정 목록과 늦게 온 응답을 버리고,
+      // 로그인했으면 마이페이지 친구 숫자를 위해 새 계정 목록을 읽는다.
+      _sl.friendsController.configure(session?.userId);
+      if (session != null) _sl.friendsController.load();
+      // 차단 목록은 계정마다 다르다. 설정에서 열 때 새 계정 목록을 읽는다.
+      _sl.blocksController.configure(session?.userId);
       if (previousOwner != null) {
         _navigatorKey.currentState?.popUntil((route) => route.isFirst);
       }
@@ -512,8 +525,12 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
     if (_activeScreen == ActiveScreen.friends) {
       return FriendsScreen(
         controller: _sl.friendsController,
+        selfMasthead: _sl.authController.currentSession?.masthead,
         onBack: () => setState(() => _activeScreen = ActiveScreen.main),
-        onOpenTwin: () => setState(() => _activeScreen = ActiveScreen.twin),
+        // 트윈은 아직 서버에 연결하지 않아 서버 모드에서는 줄을 숨긴다(DEV-17 전).
+        onOpenTwin: _sl.config.isMock
+            ? () => setState(() => _activeScreen = ActiveScreen.twin)
+            : null,
       );
     }
 
@@ -532,6 +549,10 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
         key: ValueKey('settings-$_settingsProfile'),
         authController: _sl.authController,
         openProfile: _settingsProfile,
+        notificationSettings: _sl.notificationSettingsSource,
+        profileBio: _sl.profileBioController,
+        blocks: _sl.blocksController,
+        demoBlocks: _sl.config.isMock,
         deviceActions: {
           '기기 접근성 설정': () => Navigator.push<void>(
             context,
@@ -735,6 +756,11 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
   /// 자세히 보기(C3). 반응 숫자는 올린 본인에게만 보인다(P18).
   void _openIssue(BuildContext context, PublicIssue issue) {
     final session = _sl.authController.currentSession;
+    // 내 캔버스이거나 로그인 전이면 신고·차단할 수 없어 ··· 버튼을 숨긴다(서버도 나 자신은 차단 404).
+    final canModerate =
+        session != null &&
+        issue.ownerId != session.userId &&
+        issue.masthead != session.masthead;
     IssueBottomSheet.show(
       context,
       issue: issue,
@@ -746,13 +772,80 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
       reactionsController: _sl.reactionsController,
       onOpenAuthorShelf: () => _openAuthorShelf(issue.ownerId),
       onShare: () => _shareIssue(context, issue),
-      onReport: () => ModerationSheet.show(
-        context,
-        authorMasthead: issue.masthead,
-        onReport: () {},
-        onBlock: () {},
+      onReport: canModerate
+          ? () => ModerationSheet.show(
+              context,
+              authorMasthead: issue.masthead,
+              onReport: () => _reportIssue(context, issue),
+              onBlock: () => _blockAuthor(context, issue),
+            )
+          : null,
+    );
+  }
+
+  /// 캔버스 신고(DEV-20). 사유를 고르는 시트를 열고, 서버가 접수한 뒤에만 시트 안에서 안내한다.
+  /// 처리 주체·기준은 아직 정해지지 않아 "검토 후 조치" 같은 약속은 하지 않는다.
+  /// 신고 뒤에도 보던 캔버스(자세히 보기)에 머문다.
+  Future<void> _reportIssue(BuildContext context, PublicIssue issue) async {
+    final source = _sl.reportsSource;
+    await ReportSheet.show(
+      context,
+      authorMasthead: issue.masthead,
+      successMessage: source.demo ? '시연 모드라 신고는 이 기기에만 담았어요.' : '신고를 접수했어요.',
+      onSubmit: (reason, details) async {
+        try {
+          await source.reportIssue(issue.id, reason, details: details);
+          return null;
+        } catch (failure) {
+          return reportFailureMessage(failure);
+        }
+      },
+    );
+  }
+
+  /// 캔버스를 올린 사람 차단(DEV-20). 확인을 받고, 서버가 답한 뒤에만 차단됐다고 안내한다.
+  /// 성공하면 열린 시트를 닫고 그 사람의 스케치북을 보고 있었다면 홈으로 돌아간다.
+  /// 홈·팔레트는 [BlocksController.onChanged]가 다시 읽는다.
+  Future<void> _blockAuthor(BuildContext context, PublicIssue issue) async {
+    final masthead = issue.masthead;
+    final demo = _sl.config.isMock;
+    // 시트가 닫혀도 안내를 띄울 수 있게 기다리기 전에 잡아 둔다.
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('$masthead 님을 차단할까요?'),
+        content: Text(
+          demo
+              ? '시연 모드에서는 차단한 사람 목록에만 담고 홈·팔레트는 그대로예요.'
+              : '$masthead 님의 캔버스와 한 줄이 내 홈·팔레트·스케치북에 보이지 않아요. 설정 > 차단한 사람에서 언제든 풀 수 있어요.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            key: const Key('block-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('차단'),
+          ),
+        ],
       ),
     );
+    if (confirmed != true || !mounted) return;
+    final error = await _sl.blocksController.block(masthead);
+    if (!mounted) return;
+    if (error == null) {
+      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      if (_activeScreen == ActiveScreen.authorShelf &&
+          _authorShelfOwnerId == issue.ownerId) {
+        setState(() => _activeScreen = ActiveScreen.main);
+      }
+    }
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error ?? '$masthead 님을 차단했어요.')));
   }
 
   void _editDeviceDraft(BuildContext context, CoverDraft draft) {
@@ -901,19 +994,21 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
           avatar: _buildMyAvatar(size: 80),
           todayColor: today.myColor,
           publishedToday: today.hasPublishedToday,
-          friendCount: _sl.config.isMock
-              ? _sl.friendsController.friends.length
-              : null,
+          // 전체 친구 수를 알 때만 숫자를 보인다(목록을 끝까지 받았을 때).
+          friendCount: _sl.friendsController.knownFriendCount,
+          friendsLabel: _sl.config.isMock ? '친구 · 트윈' : '친구',
           // 서버 모드는 내 전체 구독 수를 아직 받지 않는다. 방문한 스케치북으로만 채운 숫자는 숨긴다.
           subscriptionCount: _sl.config.isMock
               ? _sl.reactionsController.subscribedOwnerIds.length
               : null,
+          savedBio: _sl.profileBioController?.bio,
           monthRecords: _sl.recordsSource.month,
           initialTab: _myTab,
           onTabChanged: (tab) => _myTab = tab,
           savedIssues: _sl.config.isMock
               ? () => _demoSaved(today.viewer)
               : null,
+          scraps: _sl.scrapsController,
           onOpenCanvas: (issue) => setState(() {
             _shelfFocusId = issue.id;
             _currentTab = AppTab.shelf;
@@ -927,9 +1022,8 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
             _sl.standController.selectTab(PaletteTab.subscriptions);
             setState(() => _currentTab = AppTab.stand);
           },
-          onOpenFriends: _sl.config.isMock
-              ? () => setState(() => _activeScreen = ActiveScreen.friends)
-              : null,
+          onOpenFriends: () =>
+              setState(() => _activeScreen = ActiveScreen.friends),
           onEditProfile: () => setState(() {
             _settingsProfile = true;
             _activeScreen = ActiveScreen.settings;
@@ -944,7 +1038,7 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
   }
 
   /// 목업 모드 저장함: 최근 2주 예시 캔버스 중 내가 저장했고 지금 볼 수 있는 것(P01).
-  /// 서버 모드는 GET /me/scraps가 생기면 연결한다(DEV-14).
+  /// 서버 모드는 [ServiceLocator.scrapsController]가 GET /me/scraps를 읽는다(DEV-14).
   List<PublicIssue> _demoSaved(SameColorViewer viewer) => [
     for (var back = 0; back < 14; back++)
       for (final issue in DemoIssueCatalog.issuesOn(

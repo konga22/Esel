@@ -5,21 +5,27 @@ import '../../../../core/ui/esel_pressable.dart';
 
 class ModerationSheet extends StatelessWidget {
   final String authorMasthead;
-  final VoidCallback onReport;
-  final VoidCallback onBlock;
+
+  /// 신고하기(DEV-20). 시트를 닫은 뒤 부르며, 사유 입력·결과 안내는 부르는 쪽이 한다.
+  /// 내 캔버스처럼 신고할 수 없으면 null이고 항목을 숨긴다.
+  final VoidCallback? onReport;
+
+  /// 차단하기(DEV-20). 시트를 닫은 뒤 부르며, 확인·결과 안내는 부르는 쪽이 한다.
+  /// 내 캔버스처럼 차단할 수 없으면 null이고 항목을 숨긴다.
+  final VoidCallback? onBlock;
 
   const ModerationSheet({
     super.key,
     required this.authorMasthead,
-    required this.onReport,
-    required this.onBlock,
+    this.onReport,
+    this.onBlock,
   });
 
   static Future<void> show(
     BuildContext context, {
     required String authorMasthead,
-    required VoidCallback onReport,
-    required VoidCallback onBlock,
+    VoidCallback? onReport,
+    VoidCallback? onBlock,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -69,36 +75,30 @@ class ModerationSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _buildOptionTile(
-              context,
-              icon: Icons.flag_outlined,
-              title: '게시물 / 사용자 신고하기',
-              color: EselTokens.semanticRed,
-              onTap: () {
-                Navigator.of(context).pop();
-                onReport();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('신고가 접수되었습니다. 검토 후 조치됩니다.')),
-                );
-              },
-            ),
-            _buildOptionTile(
-              context,
-              icon: Icons.block_outlined,
-              title: '$authorMasthead 님 차단하기',
-              color: EselTokens.ink,
-              onTap: () {
-                Navigator.of(context).pop();
-                onBlock();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '$authorMasthead 님을 차단했습니다. 피드와 팔레트에서 제외됩니다.',
-                    ),
-                  ),
-                );
-              },
-            ),
+            if (onReport != null)
+              _buildOptionTile(
+                context,
+                key: const Key('moderation-report'),
+                icon: Icons.flag_outlined,
+                title: '캔버스 신고하기',
+                color: EselTokens.semanticRed,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  onReport!();
+                },
+              ),
+            if (onBlock != null)
+              _buildOptionTile(
+                context,
+                key: const Key('moderation-block'),
+                icon: Icons.block_outlined,
+                title: '$authorMasthead 님 차단하기',
+                color: EselTokens.ink,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  onBlock!();
+                },
+              ),
             const SizedBox(height: 12),
           ],
         ),
@@ -108,6 +108,7 @@ class ModerationSheet extends StatelessWidget {
 
   Widget _buildOptionTile(
     BuildContext context, {
+    Key? key,
     required IconData icon,
     required String title,
     required Color color,
@@ -116,6 +117,7 @@ class ModerationSheet extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: EselPressable(
+        key: key,
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(16),

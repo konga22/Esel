@@ -52,7 +52,7 @@ docker compose up -d --build api
 
 ## 현재 구현된 API
 
-`api-contract.json` 기준 라우트 62개가 모두 구현되어 있습니다. 계약 완료는 62/62개(100%)이고 진행 중(`doing`)이나 미구현(`todo`) API는 없습니다.
+`api-contract.json` 기준 라우트는 63개이고 그중 62개가 구현되어 있습니다(진행 중 `doing` 0개). 미구현(`todo`)은 공유 표지 웹 페이지 `GET /api/share-links/:token/page` 1개입니다(2026-12-02 약속 추가, DEV-18).
 
 | 방법     | 주소                                    | 하는 일                                                           |
 | -------- | --------------------------------------- | ----------------------------------------------------------------- |
@@ -157,9 +157,11 @@ Invoke-RestMethod -Method Get `
 
 프로필 생성은 `{ "masthead": "selin" }`처럼 영문 소문자 2~10자를 받습니다. 한 계정은 프로필을 하나만 만들 수 있고, 제호 unique 제약으로 동시에 같은 이름을 요청해도 한 명만 성공합니다.
 
-미디어는 준비·파일 전송·완료를 분리합니다. 준비 요청은 `{ "mimeType": "image/png", "sizeBytes": 12345 }`를 받고 `id`, `uploadUrl`, 허용 형식과 크기만 반환하며 서버 컴퓨터의 실제 경로와 `storageKey`는 노출하지 않습니다. 앱은 Bearer 토큰과 준비 때 선언한 `Content-Type`으로 `uploadUrl`에 원본 바이트를 `PUT`하고, 이후 완료 API를 호출합니다. 업로드와 완료는 소유자의 `PENDING` 자산에만 허용되며 서버는 스트리밍 중에도 15MB 제한을 적용합니다. 동시에 여러 PUT이 들어오면 각 요청을 별도 임시 파일에 쓰고, 처음 조건부 DB 갱신에 성공한 파일만 저장 키로 확정합니다. 그래서 늦게 끝난 PUT이 이미 완료된 원본을 덮어쓰지 못합니다. 완료 단계에서는 선언값을 믿지 않고 실제 파일 시그니처와 크기를 다시 검사하고 PNG·JPEG의 가로·세로를 기록합니다. PostgreSQL에는 파일 바이트가 아니라 저장 키와 메타데이터만 둡니다.
+미디어는 준비·파일 전송·완료를 분리합니다. 준비 요청은 `{ "mimeType": "image/png", "sizeBytes": 12345 }`를 받고 `id`, `uploadUrl`, 허용 형식과 크기만 반환하며 서버 컴퓨터의 실제 경로와 `storageKey`는 노출하지 않습니다. 앱은 Bearer 토큰과 준비 때 선언한 `Content-Type`으로 `uploadUrl`에 원본 바이트를 `PUT`하고, 이후 완료 API를 호출합니다. 업로드와 완료는 소유자의 `PENDING` 자산에만 허용되며 서버는 스트리밍 중에도 15MB 제한을 적용합니다. 동시에 여러 PUT이 들어오면 각 요청을 별도 임시 파일에 쓰고, 처음 조건부 DB 갱신에 성공한 파일만 저장 키로 확정합니다. 그래서 늦게 끝난 PUT이 이미 완료된 원본을 덮어쓰지 못합니다. 완료 단계에서는 선언값을 믿지 않고 실제 파일 시그니처와 크기를 다시 검사하고 PNG·JPEG의 가로·세로를 기록합니다. 가로×세로가 5000만 화소를 넘으면 `413 MEDIA_TOO_LARGE`로 거절하고 `REJECTED`로 바꿉니다. 작은 파일에 거대한 해상도를 적은 압축 폭탄을 풀다가 서버 메모리가 바닥나지 않게 하려는 것이고, 썸네일을 만드는 sharp에도 같은 상한(`limitInputPixels`)을 줍니다. 해상도를 읽지 않는 HEIC는 서버에서 썸네일을 만들지 않아 풀지 않습니다. PostgreSQL에는 파일 바이트가 아니라 저장 키와 메타데이터만 둡니다.
 
 파일은 `MEDIA_STORAGE_ROOT`에 저장하고 Docker에서는 재시작 뒤에도 남는 named volume `esel-media-data`를 `/app/data/media`에 연결합니다. JPEG·PNG 완료 시 `sharp`로 최대 480×480 JPEG 썸네일을 미리 만들며, `GET /api/media/:id?size=thumb`으로 요청합니다. 이 조회 API는 비로그인 오늘 표지·공개된 지난 호·공개 트윈에서도 이미지를 표시할 수 있도록 공개되어 있지만, 매번 호의 같은 색 잠금·차단·삭제와 트윈 공개 범위를 검사하고 권한이 없거나 미완료 상태이면 `404`로 숨깁니다. 현재 응답은 사용자별 권한이 달라질 수 있어 `Cache-Control: private, no-store`입니다. 호를 삭제하면 미디어 상태를 `DELETED`로 바꾸고 원본·썸네일 파일을 제거하며, 계정을 삭제할 때는 본인 사진과 함께 삭제되는 트윈의 두 사람 원본·썸네일도 정리합니다.
+
+올리기가 실패하거나 앱이 다시 시도하면 호에 연결되지 않은 사진이 남는다. 서버는 시작할 때 한 번, 그 뒤 6시간마다 호·트윈 게시에 연결되지 않고 마지막 변경 뒤 24시간이 지난 `PENDING`·`READY`·`REJECTED` 사진을 오래된 것부터 최대 100장씩 지운다(`MediaCleanupScheduler` → `MediaService.cleanupUnusedMedia`). 지우는 순간에도 "연결 안 됨" 조건을 다시 걸어 동시에 발행된 사진은 지우지 않는다. DB 행을 먼저 지우고 원본·썸네일 파일을 지우며, 한 장의 파일 삭제가 실패해도 로그만 남기고 다음 사진으로 넘어간다. 삭제한 호의 `DELETED` 사진은 하루 한 호 기록이라 그대로 둔다. 업로드 도중 서버가 죽어 남은 임시 `*.part` 파일과 DB 행 없이 디스크에만 남은 파일은 아직 정리하지 않는다.
 
 HEIC 원본은 현재 허용하고 실제 시그니처도 검사하지만 JPEG 썸네일 생성은 보장하지 않습니다. iPhone 앱에서 JPEG로 바꿔 올릴지 서버에 HEIC 변환기를 둘지는 관혁이와 정한 뒤 계약을 갱신합니다. 외부 S3·R2는 쓰지 않으므로 배포 환경에는 컨테이너 재배포 뒤에도 보존되는 영구 디스크가 반드시 필요합니다.
 
@@ -209,7 +211,38 @@ HEIC 원본은 현재 허용하고 실제 시그니처도 검사하지만 JPEG �
 docker compose up -d --build api
 ```
 
-Android 에뮬레이터는 호스트 PC를 `10.0.2.2`로 부릅니다. Flutter 앱의 서버 모드에는 인증·사인 확인·프로필 생성·오늘의 색·표지 조회/반응/독자 한 줄·스케치북/구독·내 반응·월간 기록/복원을 연결했다. 실행과 검증 범위는 [Flutter 핵심 API 안내](../docs/flutter/CORE_API_CONNECTION.md)를 따른다. 알림 설정·미디어 업로드·새 발행·피드·팔레트 추천 등은 전체 앱 연결을 완료한 것이 아니다. 서버의 미디어 업로드·조회 API는 준비됐지만 Flutter가 아직 `uploadUrl`로 파일을 보내고 호·트윈의 미디어 ID를 이미지 URL로 조합하는 연결 작업은 남아 있다.
+Android 에뮬레이터는 호스트 PC를 `10.0.2.2`로 부릅니다.
+
+### 앱이 연결한 API (2026-11-19 기준)
+
+아래 표는 Flutter 앱 코드(`flutter_app/lib`)가 실제로 부르는 주소와 [핵심 API 연결 기록](../docs/flutter/CORE_API_CONNECTION.md)·[발행 연결 기록](../docs/flutter/PUBLISH_API_CONNECTION.md)을 맞춰 본 것입니다. 앱 쪽 검증 범위(에뮬레이터·실기기·iOS)는 두 문서를 따릅니다.
+
+| 묶음 | 연결된 서버 API | 상태 |
+|---|---|---|
+| 로그인 | `POST /auth/email/signup`·`login`·`refresh`·`logout` | 연결·실제 서버 검증 |
+| 사인·프로필 | `GET /mastheads/:name/availability`, `POST /profile` | 연결·실제 서버 검증 |
+| 오늘의 색 | `GET /today`, `PUT /today/choice` | 연결·실제 서버 검증 |
+| 표지·반응·한 줄 | `GET /issues/:id`, 좋아요·스크랩 `POST`/`DELETE`, 한 줄 `GET`/`POST` | 연결·실제 서버 검증 |
+| 스케치북·구독 | `GET /magazines/:masthead`, 구독 `POST`/`DELETE` | 연결·실제 서버 검증 |
+| 내 스케치북 | `GET /me/magazine`, `GET /me/issues/:id/reactions` | 연결·실제 서버 검증 |
+| 저장함 | `GET /me/scraps`(cursor) | 연결·로컬 서버·에뮬레이터 검증(2026-11-23) |
+| 알림 설정 | `GET`·`PUT /me/notifications` | 연결·로컬 서버·에뮬레이터 검증(2026-11-23). 설정 저장까지만, 알림 발송은 없음 |
+| 프로필 수정 | `PATCH /me/profile`(소개만) | 연결·로컬 서버·에뮬레이터 검증(2026-11-23). 사인 변경은 정책 미정이라 앱에서 잠금. 서버 조회 응답에 소개가 없어 앱을 다시 켜면 소개를 불러오지 못함(서버는 바꾸지 않기로 결정) |
+| 색 달력 | `GET /me/records`, `POST /me/records/:date/restore` | 연결·실제 서버 검증 |
+| 홈 피드 | `GET /feed`(로그인), `GET /today/cover`(비로그인) | 연결 |
+| 팔레트 | `GET /palette/recommended`·`/palette/subscriptions`·`/palette/colors`, `GET /stand?colorId=` | 연결 |
+| 사진 | `POST /media` → `PUT /media/:id/file` → `POST /media/:id/complete`, 보기 `GET /media/:id?size=thumb\|original` | 연결·로컬 Docker 검증. 앱은 얼굴 연출을 적용한 PNG를 올린다 |
+| 올리기 | `POST /issues`(`faceCrop`·`paintStroke`·`garments`), `GET /me/garments` | 연결·로컬 Docker 실발행 검증. **사인 뒤로는 앱이 업로드를 보류**한다(얼굴 노출 가능성, [사진 연결 결정 기록](../docs/flutter/MEDIA_UPLOAD_HANDOFF.md)) |
+| 탈퇴 | `DELETE /me` | 연결·로컬 서버·에뮬레이터 검증(2026-11-23, [기록](../docs/flutter/CORE_API_CONNECTION.md#탈퇴-delete-me-실서버-확인-2026-11-23)). 서버 실패 시 이유 안내·체크 전 비활성 표시 보완 |
+| 친구 | `GET /friends`·`/friends/requests`(cursor), `POST /friends/requests`, `POST /friends/requests/:id/accept`·`/decline` | 연결·로컬 Docker 서버·에뮬레이터 검증(2026-11-26). 서버 모드에서 친구 화면을 열고 트윈 줄은 숨김 |
+| 차단 | `POST`·`DELETE /users/:masthead/block`, `GET /me/blocks`(cursor) | 연결·로컬 Docker 서버·에뮬레이터 검증(2026-11-26). 자세히 보기 ··· → 차단하기(확인 후), 설정 > 차단한 사람에서 풀기. 차단·풀기 뒤 홈·팔레트를 다시 읽음 |
+| 신고(표지) | `POST /issues/:id/reports`(`reason`·`details`) | 연결·로컬 Docker 서버·에뮬레이터 검증(2026-11-26). 자세히 보기 ··· → 캔버스 신고하기 → 사유 선택(필수)·내용(선택). 서버가 접수한 뒤에만 시트 안에서 "신고를 접수했어요." 처리 기준은 미정이라 "검토 후 조치"는 약속하지 않음 |
+
+서버에는 있지만 앱이 아직 부르지 않는 API:
+
+- 트윈(`/twins…`), 공유 링크(`/share-links…`), 독자 한 줄 신고(`/issues/:id/lines/:lineId/reports`, 한 줄마다 신고할 화면 요소가 아직 없음), 호 삭제 `DELETE /issues/:id`, 사용자 조회 `GET /users/:masthead`(친구 찾기는 요청 보내기의 `404 NOT_FOUND`로 안내해서 쓰지 않음). 트윈 예시 화면은 서버 모드에서 들어갈 수 없게 막혀 있다.
+
+앱에는 있지만 서버 약속(`api-contract.json`)에 없는 주소는 없다. 예전 앱 코드에 남아 있던 `/auth/google`, `/auth/apple` 호출은 부르는 곳이 없어 2026-11-25에 지웠다. Apple·Google 로그인은 도입 시점이 정해지지 않아 서버에 없고, 앱은 서버 모드에서 이 버튼을 숨기고 저장소가 `OAUTH_NOT_CONFIGURED`로 막는다. mock 모드의 Apple·Google 버튼은 기기 안의 시연 계정만 만든다.
 
 ```powershell
 cd flutter_app
@@ -240,5 +273,7 @@ npm test
 npm run test:e2e
 npm run build
 ```
+
+`npm run test:e2e`는 개발 DB(`DATABASE_URL`, 보통 `esel`)를 쓰지 않습니다. 이름 끝에 `_e2e`를 붙인 전용 DB(예: `esel_e2e`)를 실행할 때마다 지우고 새로 만든 뒤 migration을 적용하고, 테스트는 그 DB에만 붙습니다(`test/e2e-database.ts`). 그래서 `docker compose`의 seed가 넣은 시연 데이터가 테스트에 섞이지 않고, 테스트 데이터도 시연 화면에 섞이지 않습니다. 같은 PostgreSQL에서 DB를 만들 수 있는 계정이 필요합니다(로컬 Docker와 CI의 `esel` 계정은 가능).
 
 `.env`는 커밋하지 않습니다. 개발 기본값은 `.env.example`에서 관리합니다.
