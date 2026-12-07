@@ -26,6 +26,7 @@ class GalleryShortsScreen extends StatefulWidget {
     required this.onOpenAuthor,
     required this.onOpenIssue,
     required this.onOpenColor,
+    this.viewerId,
     this.onPageChanged,
   });
 
@@ -40,6 +41,10 @@ class GalleryShortsScreen extends StatefulWidget {
   final ValueChanged<PublicIssue> onOpenIssue;
   final ValueChanged<EselPaint> onOpenColor;
   final ValueChanged<int>? onPageChanged;
+
+  /// 지금 로그인한 사람의 계정 id. 이 사람의 캔버스 장에서는 구독 버튼을 그리지 않는다
+  /// (스케치북의 `isOwner`와 같은 규칙. 서버는 자기 구독을 막는다).
+  final String? viewerId;
 
   @override
   State<GalleryShortsScreen> createState() => _GalleryShortsScreenState();
@@ -72,6 +77,7 @@ class _GalleryShortsScreenState extends State<GalleryShortsScreen> {
               itemBuilder: (context, i) => _ShortsPage(
                 issue: widget.issues[i],
                 reactions: widget.reactionsController,
+                viewerId: widget.viewerId,
                 bottomInset: widget.bottomInset,
                 onOpenAuthor: widget.onOpenAuthor,
                 onOpenIssue: widget.onOpenIssue,
@@ -103,6 +109,7 @@ class _ShortsPage extends StatelessWidget {
   const _ShortsPage({
     required this.issue,
     required this.reactions,
+    required this.viewerId,
     required this.bottomInset,
     required this.onOpenAuthor,
     required this.onOpenIssue,
@@ -111,6 +118,7 @@ class _ShortsPage extends StatelessWidget {
 
   final PublicIssue issue;
   final ReactionsController reactions;
+  final String? viewerId;
   final double bottomInset;
   final ValueChanged<String> onOpenAuthor;
   final ValueChanged<PublicIssue> onOpenIssue;
@@ -261,11 +269,14 @@ class _ShortsPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _SubscribeChip(
-                    subscribed: subscribed,
-                    onTap: () => reactions.toggleSubscription(issue.ownerId),
-                  ),
+                  // 내 캔버스면 구독 버튼을 두지 않는다(스케치북 isOwner와 같은 규칙).
+                  if (issue.ownerId != viewerId) ...[
+                    const SizedBox(width: 8),
+                    _SubscribeChip(
+                      subscribed: subscribed,
+                      onTap: () => reactions.toggleSubscription(issue.ownerId),
+                    ),
+                  ],
                 ],
               ),
               if (issue.caption.isNotEmpty) ...[

@@ -627,6 +627,7 @@ class _EselAppState extends State<EselApp> with WidgetsBindingObserver {
               issues: shorts,
               initialIndex: _shortsIndex,
               reactionsController: _sl.reactionsController,
+              viewerId: _sl.authController.currentSession?.userId,
               bottomInset: _barHidden
                   ? EselTabBar.bottomOf(context)
                   : EselTabBar.topOf(context) + 12,
