@@ -548,7 +548,7 @@ class _IssueBottomSheetState extends State<IssueBottomSheet> {
               ),
               child: const Icon(
                 Icons.arrow_upward,
-                color: Colors.white,
+                color: EselColors.paper,
                 size: 20,
               ),
             ),

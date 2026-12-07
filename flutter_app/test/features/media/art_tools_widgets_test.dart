@@ -92,7 +92,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('전체'), findsNothing);
+      // 2026-12-03 갤러리 피드: 보는 범위 칩(전체 · 구독)이 위에 있다.
+      expect(find.text('전체'), findsOneWidget);
       expect(find.byType(CanvasPhoto), findsWidgets);
       await capture(tester, 'palette');
       await tester.tap(find.byKey(const ValueKey('palette-fan')));

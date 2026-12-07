@@ -51,10 +51,10 @@ void main() {
     await tester.pumpWidget(const EselApp());
     await tester.pumpAndSettle();
 
-    // 스케치북 → ≡ → 설정과 계정 → 계정 관리
+    // 내 정보(예전 캡슐의 스케치북 칸, 12-03 5칸 탭바) → ≡ → 설정과 계정 → 계정 관리
     await tester.tap(
       find.byWidgetPredicate(
-        (w) => w is EselPressable && w.semanticsLabel == '스케치북',
+        (w) => w is EselPressable && w.semanticsLabel == '내 정보',
       ),
     );
     await tester.pumpAndSettle();

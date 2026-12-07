@@ -37,117 +37,68 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  Finder backdropIn(Finder capsule) =>
-      find.descendant(of: capsule, matching: find.byType(BackdropFilter));
+  const labels = ['홈', '갤러리 피드', '옷 등록', '색상 변경', '내 정보'];
 
-  Finder dot(String tab) => find.byKey(ValueKey('capsule-dot-$tab'));
+  Finder backdropIn(Finder bar) =>
+      find.descendant(of: bar, matching: find.byType(BackdropFilter));
 
-  testWidgets('menu capsule is 198x60 glass over the photo feed', (
-    tester,
-  ) async {
+  double dotCenter(WidgetTester tester) =>
+      tester.getCenter(find.byKey(const Key('tab-dot'))).dx;
+
+  double tabCenter(WidgetTester tester, String label) =>
+      tester.getCenter(find.byKey(ValueKey('tab-${labels.indexOf(label)}'))).dx;
+
+  testWidgets('5칸 탭바: 좌우 14, 높이 60 글라스, 모든 칸 48 이상', (tester) async {
     usePhone(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(const EselApp());
     await tester.pumpAndSettle();
 
-    final capsule = find.byKey(const Key('menu-capsule'));
-    expect(capsule, findsOneWidget);
-    expect(tester.getSize(capsule), const Size(198, 60));
-    expect(tester.widget<EselGlass>(capsule).solid, isFalse);
-    expect(backdropIn(capsule), findsOneWidget);
-    // 홈에서는 첫 칸이 팔레트(10-18 바뀌는 칸). 홈 칸은 따로 없다.
-    expect(find.bySemanticsLabel('팔레트'), findsOneWidget);
-    expect(find.bySemanticsLabel('홈'), findsNothing);
-    expect(find.bySemanticsLabel('만들기'), findsOneWidget);
-    expect(find.bySemanticsLabel('스케치북'), findsOneWidget);
-    semantics.dispose();
-  });
-
-  testWidgets('menu capsule turns solid on the white palette screen', (
-    tester,
-  ) async {
-    usePhone(tester);
-    final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(const EselApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('팔레트'));
-    await tester.pumpAndSettle();
-
-    final capsule = find.byKey(const Key('menu-capsule'));
-    expect(tester.getSize(capsule), const Size(198, 60));
-    expect(tester.widget<EselGlass>(capsule).solid, isTrue);
-    expect(backdropIn(capsule), findsNothing);
-    semantics.dispose();
-  });
-
-  testWidgets('첫 칸은 홈↔팔레트로 바뀌고, 점은 내 스케치북에만, 세 칸 모두 48 이상', (tester) async {
-    usePhone(tester);
-    final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(const EselApp());
-    await tester.pumpAndSettle();
-
-    // 홈: 첫 칸은 팔레트, 점 없음.
-    expect(dot('feed'), findsNothing);
-    expect(dot('stand'), findsNothing);
-    expect(dot('me'), findsNothing);
-    for (final label in ['팔레트', '만들기', '스케치북']) {
+    final bar = find.byKey(const Key('tab-bar'));
+    expect(bar, findsOneWidget);
+    expect(tester.getSize(bar), const Size(480 - 28, 60));
+    expect(tester.getTopLeft(bar).dx, 14);
+    expect(tester.widget<EselGlass>(bar).solid, isFalse);
+    expect(backdropIn(bar), findsOneWidget);
+    for (final label in labels) {
       final size = tester.getSize(find.bySemanticsLabel(label));
-      expect(size.width, greaterThanOrEqualTo(48));
-      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(48), reason: label);
+      expect(size.height, greaterThanOrEqualTo(48), reason: label);
     }
-
-    // 팔레트: 첫 칸은 홈, 점 없음.
-    await tester.tap(find.bySemanticsLabel('팔레트'));
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('홈'), findsOneWidget);
-    expect(find.bySemanticsLabel('팔레트'), findsNothing);
-    expect(
-      tester.getSize(find.bySemanticsLabel('홈')).width,
-      greaterThanOrEqualTo(48),
-    );
-    expect(dot('feed'), findsNothing);
-    expect(dot('stand'), findsNothing);
-
-    // 내 스케치북: 첫 칸은 홈, 스케치북 칸에 점.
-    await tester.tap(find.bySemanticsLabel('스케치북'));
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('홈'), findsOneWidget);
-    expect(dot('me'), findsOneWidget);
-
-    // 홈으로 돌아가면 첫 칸은 다시 팔레트.
-    await tester.tap(find.bySemanticsLabel('홈'));
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('팔레트'), findsOneWidget);
-    expect(find.bySemanticsLabel('홈'), findsNothing);
-    expect(dot('me'), findsNothing);
     semantics.dispose();
   });
 
-  testWidgets('남의 스케치북은 들어온 쪽을 따른다: 홈에서 열면 팔레트, 팔레트에서 열면 홈', (tester) async {
+  testWidgets('오늘의 색 점은 지금 칸 아래로 옮겨 가고, 내 스케치북도 내 정보 칸', (tester) async {
     usePhone(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(const EselApp());
     await tester.pumpAndSettle();
 
-    tester
-        .widget<FeedScreen>(find.byType(FeedScreen))
-        .onOpenAuthorShelf('someone-else');
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('팔레트'), findsOneWidget);
-    expect(find.bySemanticsLabel('홈'), findsNothing);
+    expect(dotCenter(tester), closeTo(tabCenter(tester, '홈'), 1));
+    for (final label in ['갤러리 피드', '색상 변경', '내 정보', '홈']) {
+      await tester.tap(find.byKey(ValueKey('tab-${labels.indexOf(label)}')));
+      await tester.pumpAndSettle();
+      expect(dotCenter(tester), closeTo(tabCenter(tester, label), 1), reason: label);
+    }
+    semantics.dispose();
+  });
 
-    await tester.tap(find.bySemanticsLabel('팔레트'));
+  testWidgets('색상 변경 탭에서 후보를 고르면 오늘의 색이 바뀐다', (tester) async {
+    usePhone(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(const EselApp());
     await tester.pumpAndSettle();
-    final cover = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('palette-cover-'),
-    );
-    expect(cover, findsWidgets);
-    await tester.tap(cover.first);
+    await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('홈'), findsOneWidget);
-    expect(find.bySemanticsLabel('팔레트'), findsNothing);
+
+    final today = ServiceLocator().todayController;
+    final other = today.candidates.firstWhere((c) => c != today.myColor);
+    await tester.tap(find.byKey(ValueKey('color-candidate-${other.name}')));
+    await tester.pumpAndSettle();
+    expect(today.myColor, other);
+
+    // 다른 색 방 둘러보기는 갤러리 피드 부채가 맡아, 이 화면에는 없다.
+    expect(find.text('다른 색 방 구경하기'), findsNothing);
     semantics.dispose();
   });
 

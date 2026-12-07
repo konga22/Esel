@@ -352,7 +352,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
           DecoratedBox(
             decoration: const BoxDecoration(
               border: Border(
-                top: BorderSide(color: Color(0xFF111111)),
+                top: BorderSide(color: EselColors.line),
                 bottom: BorderSide(color: EselColors.hairline),
               ),
             ),
@@ -477,7 +477,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                           size: 19,
                           color: _tab == tab
                               ? EselColors.ink
-                              : const Color(0xFFA3A49E),
+                              : EselColors.muted,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -486,7 +486,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             fontSize: 14,
                             color: _tab == tab
                                 ? EselColors.ink
-                                : const Color(0xFFA3A49E),
+                                : EselColors.muted,
                           ),
                         ),
                       ],
@@ -655,7 +655,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
           '$day',
           style: EselTypography.meta(
             fontSize: 10,
-            color: day > today ? const Color(0xFFC7C8C2) : EselColors.muted,
+            color: day > today ? const Color(0xFF5E5D58) : EselColors.muted,
           ),
         ),
         const SizedBox(height: 2),
@@ -680,7 +680,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
             height: 12,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFD3D3CE)),
+              border: Border.all(color: EselColors.line),
             ),
           )
         else

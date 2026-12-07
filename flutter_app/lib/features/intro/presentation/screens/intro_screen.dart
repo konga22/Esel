@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
+import '../../../../core/design/theme.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_glass.dart';
 import '../../../../core/text/korean_count.dart';
@@ -15,6 +16,7 @@ import '../../../feed/presentation/widgets/melting_masthead.dart';
 import '../../../issue/domain/models/public_issue.dart';
 import '../../../issue/presentation/issue_photo.dart';
 import '../../../stand/domain/rules/same_color_rule.dart';
+import '../widgets/login_feed.dart';
 
 class IntroScreen extends StatefulWidget {
   /// 비로그인 독자용 오늘의 표지(표지 + 안쪽 2쪽, P12).
@@ -23,12 +25,17 @@ class IntroScreen extends StatefulWidget {
   final VoidCallback onOpenLogin;
   final VoidCallback onStartJoin;
 
+  /// 앱 첫 화면이면 로그인 세로 피드(2026-12-03)를 먼저 보여 준다. "먼저 둘러보기"를 누르면
+  /// 아래의 오늘의 표지 맛보기(P12)가 드러난다.
+  final bool startWithLoginFeed;
+
   const IntroScreen({
     super.key,
     required this.feedController,
     required this.today,
     required this.onOpenLogin,
     required this.onStartJoin,
+    this.startWithLoginFeed = false,
   });
 
   @override
@@ -38,6 +45,7 @@ class IntroScreen extends StatefulWidget {
 class _IntroScreenState extends State<IntroScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _showLoginBar = false;
+  late bool _loginFeed = widget.startWithLoginFeed;
 
   void _configure() => widget.feedController.configure(
     viewer: SameColorViewer.reader(widget.today),
@@ -165,7 +173,7 @@ class _IntroScreenState extends State<IntroScreen> {
               if (cover != null)
                 MeltingMasthead(
                   controller: _scrollController,
-                  coverColor: cover.inkMasthead ? EselColors.ink : Colors.white,
+                  coverColor: cover.inkMasthead ? EselTheme.photoInk : Colors.white,
                   chromeTop: chromeTop,
                   onTapLogo: _scrollToTop,
                 ),
@@ -175,6 +183,23 @@ class _IntroScreenState extends State<IntroScreen> {
                 right: 16,
                 bottom: math.max(34.0, media.padding.bottom),
                 child: _buildLoginBar(context),
+              ),
+              Positioned.fill(
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : EselMotion.sheet,
+                  switchOutCurve: EselMotion.drawer,
+                  child: _loginFeed
+                      ? LoginFeed(
+                          key: const Key('login-feed'),
+                          onApple: widget.onOpenLogin,
+                          onGoogle: widget.onOpenLogin,
+                          onEmail: widget.onOpenLogin,
+                          onBrowse: () => setState(() => _loginFeed = false),
+                        )
+                      : const SizedBox.shrink(),
+                ),
               ),
             ],
           ),
@@ -311,7 +336,7 @@ class _TeaserEnd extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x26F9F9FB), EselColors.paper],
+                colors: [Color(0x261E1E1C), EselColors.paper],
                 stops: [0, 0.78],
               ),
             ),

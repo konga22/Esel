@@ -630,7 +630,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final issue = draft.issue!;
     final info = EselPaints.of(issue.color);
     return Scaffold(
-      backgroundColor: const Color(0xFFD9D2C6),
+      backgroundColor: EselColors.photo,
       body: LayoutBuilder(
         builder: (context, box) {
           final top = MediaQuery.paddingOf(context).top;
@@ -846,7 +846,7 @@ class _ColorChoice extends StatelessWidget {
           height: 92,
           padding: const EdgeInsets.symmetric(horizontal: 18),
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected ? EselColors.photo : Colors.transparent,
             borderRadius: BorderRadius.circular(EselRadius.colorPick),
             border: Border.all(
               color: selected ? EselColors.ink : EselColors.hairline,

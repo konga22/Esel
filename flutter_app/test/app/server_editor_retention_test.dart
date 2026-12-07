@@ -80,7 +80,7 @@ void main() {
       );
       await tester.pumpWidget(const EselApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('만들기'));
+      await tester.tap(find.bySemanticsLabel('옷 등록'));
       await tester.pumpAndSettle();
       final editor = find.byType(CoverEditorScreen),
           state = tester.state(editor);
@@ -154,7 +154,7 @@ void main() {
       expect(library.drafts.single.caption, 'edited caption');
       expect(find.text('이번 주 주제'), findsNothing);
       expect(find.text('전시'), findsNothing);
-      await tester.tap(find.bySemanticsLabel('스케치북'));
+      await tester.tap(find.bySemanticsLabel('내 정보'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('my-menu')));
       await tester.pumpAndSettle();

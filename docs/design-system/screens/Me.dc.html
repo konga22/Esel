@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Esel 내 정보</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&amp;family=DM+Mono&amp;family=Instrument+Sans:wght@400;600&amp;family=Nanum+Myeongjo&amp;family=Noto+Sans+KR:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#121211}
+a{color:#F2F1EB}a:hover{color:#C4C3BB}
+@keyframes esel-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.esel-in{animation:esel-in 300ms cubic-bezier(0.23,1,0.32,1) both}
+.esel-tab{transition:color 160ms}
+@media (prefers-reduced-motion: reduce){.esel-in{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 393px; height: 852px; overflow: hidden; background: #121211; color: #F2F1EB; font-family: 'Instrument Sans', 'Noto Sans KR', system-ui, sans-serif;">
+  <div style="position: absolute; top: 48px; left: 20px; right: 8px; display: flex; align-items: center;">
+    <span style="flex: 1; font-size: 15px; font-weight: 600; color: #C4C3BB;">내 정보</span>
+    <button aria-label="메뉴: 프로필 편집, 공유, 설정" style="width: 48px; height: 48px; border: 0; background: none; color: #F2F1EB; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+    </button>
+  </div>
+  <div style="position: absolute; top: 100px; left: 20px; right: 20px; display: flex; align-items: center; gap: 16px;">
+    <img src="/_blob/c464c19c38c890241288b4756c724c34" alt="selin의 얼굴" style="width: 80px; height: 80px; border-radius: 9999px; object-fit: cover; object-position: 50% 20%;">
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <span style="font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 52px; line-height: 0.9; letter-spacing: -0.03em;">selin</span>
+      <span style="font-size: 15px; color: #C4C3BB;">옷으로 남기는 나의 계절.</span>
+    </div>
+  </div>
+  <div style="position: absolute; top: 204px; left: 20px; right: 20px; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px 0 4px; border-radius: 12px; background: #1B1B19;">
+    <img src="/_blob/9cd73ddfdf92d5c83c2e5f544f400250" alt="" style="width: 56px; height: 28px; object-fit: contain;">
+    <span style="flex: 1; font-size: 14px; color: #C4C3BB;">오늘은 카멜 · 아직 올리지 않았어요</span>
+    <a href="Register.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px;">만들기</a>
+  </div>
+  <div style="position: absolute; top: 268px; left: 20px; right: 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; border-top: 1.5px solid #F2F1EB; padding-top: 12px;">
+    <div><div style="font-size: 22px; font-weight: 600;">12</div><div style="font-size: 13px; color: #C4C3BB;">캔버스</div></div>
+    <div><div style="font-size: 22px; font-weight: 600;">34</div><div style="font-size: 13px; color: #C4C3BB; display: flex; align-items: center; justify-content: center; gap: 3px;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"></rect><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg>구독자</div></div>
+    <div><div style="font-size: 22px; font-weight: 600;">21</div><div style="font-size: 13px; color: #C4C3BB;">구독</div></div>
+    <div><div style="font-size: 22px; font-weight: 600;">8</div><div style="font-size: 13px; color: #C4C3BB;">친구 · 트윈</div></div>
+  </div>
+  <div role="tablist" aria-label="내 기록" style="position: absolute; top: 346px; left: 0; right: 0; height: 50px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid rgba(242,241,235,0.10);">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+      <button class="esel-tab" role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="position: relative; height: 50px; border: 0; background: none; cursor: pointer; font: 600 15px 'Instrument Sans', 'Noto Sans KR', sans-serif; color: {{ t.color }};">
+        {{ t.label }}
+        <sc-if value="{{ t.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #F2F1EB;"></span></sc-if>
+      </button>
+    </sc-for>
+  </div>
+  <sc-if value="{{ showGrid }}" hint-placeholder-val="{{ true }}">
+    <div class="esel-in" style="position: absolute; top: 398px; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px;">
+      <img src="/_blob/c464c19c38c890241288b4756c724c34" alt="9월 6일 카멜" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+      <img src="/_blob/7773d2fe03b509ccc5a6ccc4177b09c8" alt="9월 5일 세이지" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+      <img src="/_blob/6dddd5bfa7109c71b1c84ae97a31eb4a" alt="9월 4일 버터" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+      <img src="/_blob/438c024e1343c0b149051ee2ed7ad8fe" alt="9월 2일 코발트" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+      <img src="/_blob/a98d51e99e5610ce44b40380ffa44c4a" alt="9월 1일 버건디" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+      <img src="/_blob/bf54f71d30b5d4a742219e8a833cc3a2" alt="8월 31일 코랄" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+    </div>
+  </sc-if>
+  <sc-if value="{{ showCal }}" hint-placeholder-val="{{ false }}">
+    <div class="esel-in" style="position: absolute; top: 410px; left: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: flex; align-items: baseline;"><span style="flex: 1; font-family: 'Cormorant Garamond', serif; font-size: 34px; line-height: 1;">2026. 8.</span><span style="font-family: 'DM Mono', monospace; font-size: 12px; color: #9A9991;">캔버스 20장</span></div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px;">
+        <sc-for list="{{ days }}" as="d" hint-placeholder-count="35">
+          <div style="position: relative; height: 46px;">
+            <span style="position: absolute; top: 1px; left: 3px; font-size: 11px; color: #9A9991;">{{ d.n }}</span>
+            <sc-if value="{{ d.has }}" hint-placeholder-val="{{ false }}"><img src="{{ d.src }}" alt="" style="position: absolute; left: 50%; top: 58%; width: 40px; height: 20px; margin: -10px 0 0 -20px; object-fit: contain;"></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ showSaved }}" hint-placeholder-val="{{ false }}">
+    <div class="esel-in" style="position: absolute; top: 398px; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px;">
+      <img src="/_blob/1b35e6c384008536408e110995464b3b" alt="dana의 캔버스" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+      <img src="/_blob/700cb0e9b41c518598d93e7dd369a821" alt="noor의 캔버스" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+      <img src="/_blob/1786c5c3e02dbd34604021307fa063cb" alt="nia의 캔버스" style="width: 100%; height: 173px; object-fit: cover; display: block;">
+    </div>
+    <p style="position: absolute; top: 590px; left: 20px; right: 20px; margin: 0; font-size: 13px; color: #9A9991;">저장한 캔버스는 나에게만 보여요.</p>
+  </sc-if>
+  <div style="position: absolute; left: 0; bottom: 0; width: 393px; height: 110px;">
+    <dc-import name="TabBar" active="me" accent="#C1945F" hint-size="393px,110px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 0 }; }
+  renderVals() {
+    const s = this.state;
+    const labels = ['내 캔버스', '색 달력', '저장함'];
+    const tabs = labels.map((label, i) => ({
+      label: label, on: s.tab === i, selected: s.tab === i ? 'true' : 'false',
+      color: s.tab === i ? '#F2F1EB' : '#9A9991',
+      pick: () => this.setState({ tab: i })
+    }));
+    const P = { camel: '/_blob/9cd73ddfdf92d5c83c2e5f544f400250', sage: '/_blob/100a7ebbb6bcf5c29047c671d671162d', cream: '/_blob/0423b375a1f63ab371213ef0a4757d64', powder: '/_blob/e49201a0b1816ce8bd4861bbcbb7635c', butter: '/_blob/3372aff5198aaf241ac0dcc293a20c89', olive: '/_blob/2b44c6f3145b925807edc9dffb39087c', coral: '/_blob/1fb6a33f38329ad3d9753e1b3b10fb7f', lilac: '/_blob/a732420f8a2433cc765a2cf10a09de4d', terracotta: '/_blob/cf6ddcdd55139081d74f669bcafda8aa', burgundy: '/_blob/2d96fedc276a1922f0afc59948b372e8', cobalt: '/_blob/43cd4be77b10bedc81963c236eab3ddb' };
+    const seq = ['camel', null, 'cream', 'sage', 'camel', null, 'powder', 'butter', null, 'camel', 'olive', 'cream', null, null, 'coral', 'camel', 'lilac', 'cream', null, 'terracotta', 'camel', 'powder', null, 'olive', 'sage', 'camel', null, 'burgundy', 'cream', 'cobalt', 'camel'];
+    const days = [];
+    for (let i = 0; i < 6; i++) days.push({ n: '', has: false, src: '' });
+    seq.forEach((k, i) => days.push({ n: String(i + 1), has: !!k, src: k ? P[k] : '' }));
+    return { tabs: tabs, days: days, showGrid: s.tab === 0, showCal: s.tab === 1, showSaved: s.tab === 2 };
+  }
+}
+</script>
+</body>
+</html>

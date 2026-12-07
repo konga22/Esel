@@ -44,7 +44,11 @@ void main() {
     updatedAt: clock.now(),
   );
 
-  Future<void> pumpStand(WidgetTester tester, StandController stand) async {
+  Future<void> pumpStand(
+    WidgetTester tester,
+    StandController stand, {
+    VoidCallback? onOpenColorChange,
+  }) async {
     tester.view.physicalSize = const Size(480, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -58,6 +62,7 @@ void main() {
             viewerId: today.ownerId,
             onSelectCover: (_) {},
             onMakeTodayIssue: () {},
+            onOpenColorChange: onOpenColorChange,
           ),
         ),
       ),
@@ -79,18 +84,31 @@ void main() {
   }
 
   group('DEV-12 팔레트 R5-4 · 둥근 버튼과 부채', () {
-    testWidgets('위에 제목·탭 없이 둥근 버튼이 지금 보는 것을 보여 주고 부채로 바꾼다', (tester) async {
+    testWidgets('부채의 추천 원은 색상 변경 탭으로 보낸다', (tester) async {
+      final stand = StandController(StandMockSource(library: () => library));
+      var opened = 0;
+      await pumpStand(tester, stand, onOpenColorChange: () => opened++);
+      await tester.tap(find.byKey(const ValueKey('palette-fan')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('palette-fan-recommended')));
+      await tester.pumpAndSettle();
+      expect(opened, 1);
+      expect(find.byKey(const ValueKey('palette-fan-recommended')), findsNothing);
+    });
+
+    testWidgets('제목과 보는 범위 칩, 둥근 버튼이 부채로 바꾼다', (tester) async {
       final stand = StandController(StandMockSource(library: () => library));
       await pumpStand(tester, stand);
       expect(find.text('팔레트'), findsNothing);
       expect(find.byKey(const ValueKey('palette-colors')), findsNothing);
-      expect(find.text('추천'), findsOneWidget); // label beside the round button
+      expect(find.text('갤러리 피드'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gallery-chip-all')), findsOneWidget);
+      expect(find.byKey(const ValueKey('gallery-chip-subscriptions')), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('palette-fan')));
       await tester.pumpAndSettle();
       for (final key in [
         'palette-fan-recommended',
-        'palette-fan-subscriptions',
         'palette-all-colors',
       ]) {
         expect(find.byKey(ValueKey(key)), findsOneWidget);
@@ -104,13 +122,10 @@ void main() {
       }
       expect(find.byIcon(Icons.lock), findsNWidgets(3));
 
-      await tester.tap(find.byKey(const ValueKey('palette-fan-subscriptions')));
+      // 구독은 위쪽 칩이 맡아 부채에는 없다(12-03).
+      expect(find.byKey(const ValueKey('palette-fan-subscriptions')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('palette-fan')));
       await tester.pumpAndSettle();
-      expect(stand.tab, PaletteTab.subscriptions);
-      expect(
-        find.byKey(const ValueKey('palette-fan-recommended')),
-        findsNothing,
-      );
 
       await tester.tap(find.byKey(const ValueKey('palette-fan')));
       await tester.pumpAndSettle();
@@ -162,8 +177,7 @@ void main() {
               r * math.sin(deg * math.pi / 180),
             );
         for (final (key, deg) in [
-          ('palette-fan-recommended', 200.0),
-          ('palette-fan-subscriptions', 250.0),
+          ('palette-fan-recommended', 225.0),
         ]) {
           final got = tester.getCenter(find.byKey(ValueKey(key)));
           expect((got - on(80, deg)).distance, lessThan(1), reason: key);

@@ -9,10 +9,11 @@ import 'tokens.g.dart';
 /// Convenience aliases for Esel design system tokens
 abstract final class EselTokens {
   static const Color paper = EselColors.paper;
-  static const Color paperWarm = Color(0xFFF2F2F0);
+  // 2026-12-03 암실: paperWarm은 한 단계 올라온 면(surface), inkSubtle은 muted와 같게(더 흐리게 하지 않음).
+  static const Color paperWarm = Color(0xFF282826);
   static const Color ink = EselColors.ink;
   static const Color inkMuted = EselColors.muted;
-  static const Color inkSubtle = Color(0xFFA0A29C);
+  static const Color inkSubtle = EselColors.muted;
   static const Color borderDefault = EselColors.hairline;
   static const Color semanticRed = EselColors.error;
   static const Color semanticGreen = Color(0xFF2E7D32);

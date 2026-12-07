@@ -63,7 +63,7 @@ void main() {
       await tester.runAsync(() => sl.todayController.publish(draft('today')));
       await tester.pumpAndSettle();
       // 이번 주 주제는 마이페이지에서 빠지고 홈 피드 카드로 왔다(10-18).
-      await tester.tap(find.bySemanticsLabel('스케치북'));
+      await tester.tap(find.bySemanticsLabel('내 정보'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('홈'));
       await tester.pumpAndSettle();

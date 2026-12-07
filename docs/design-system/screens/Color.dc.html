@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Esel 색상 변경</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;family=Nanum+Myeongjo&amp;family=Noto+Sans+KR:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#121211}
+a{color:#F2F1EB}a:hover{color:#C4C3BB}
+@keyframes esel-squeeze{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.esel-squeeze{animation:esel-squeeze 520ms cubic-bezier(0.23,1,0.32,1) both}
+.esel-dish{transition:transform 160ms cubic-bezier(0.23,1,0.32,1),box-shadow 200ms}
+.esel-dish:active{transform:scale(0.94)}
+.esel-swatch{transition:background-color 400ms cubic-bezier(0.77,0,0.175,1)}
+@media (prefers-reduced-motion: reduce){.esel-squeeze{animation:none}.esel-swatch{transition:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 393px; height: 852px; overflow: hidden; background: #121211; color: #F2F1EB; font-family: 'Instrument Sans', 'Noto Sans KR', system-ui, sans-serif;">
+  <div style="position: absolute; top: 52px; left: 20px; right: 20px; display: flex; flex-direction: column; gap: 6px;">
+    <h1 style="margin: 0; font-family: 'Nanum Myeongjo', serif; font-weight: 400; font-size: 30px; letter-spacing: -0.02em;">색상 변경</h1>
+    <p style="margin: 0; font-size: 15px; color: #C4C3BB;">고른 색이 오늘 앱의 포인트 색이 돼요.</p>
+  </div>
+  <h2 style="position: absolute; top: 150px; left: 20px; margin: 0; font-size: 15px; font-weight: 600;">오늘의 후보 3색</h2>
+  <div style="position: absolute; top: 184px; left: 20px; right: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+    <sc-for list="{{ cands }}" as="c" hint-placeholder-count="3">
+      <button class="esel-dish" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" aria-label="{{ c.name }}" style="height: 132px; border: 0; border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: {{ c.cardBg }}; color: #F2F1EB; box-shadow: {{ c.cardRing }};">
+        <span style="position: relative; width: 76px; height: 76px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: rgba(242,241,235,0.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55), 0 12px 32px rgba(0,0,0,0.5);">
+          <img class="esel-squeeze" src="{{ c.src }}" alt="" style="width: 60px; height: 30px; object-fit: contain; animation-delay: {{ c.delay }};">
+          <sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}">
+            <span aria-hidden="true" style="position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 9999px; background: #F2F1EB; color: #121211; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #1B1B19;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+          </sc-if>
+        </span>
+        <span style="font-size: 15px; font-weight: 600;">{{ c.name }}</span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="position: absolute; top: 334px; left: 20px; right: 20px; height: 56px; border-radius: 12px; background: #1B1B19; display: flex; align-items: center; gap: 12px; padding: 0 14px;">
+    <span class="esel-swatch" aria-hidden="true" style="width: 6px; height: 6px; border-radius: 9999px; background: {{ mark }};"></span>
+    <span style="flex: 1; font-size: 14px; color: #C4C3BB;">탭바 점, 영상 진행선이 이 색으로 바뀌어요</span>
+    <span class="esel-swatch" aria-hidden="true" style="width: 56px; height: 3px; border-radius: 2px; background: {{ mark }};"></span>
+  </div>
+  <div style="position: absolute; top: 414px; left: 20px; right: 20px; border-top: 1px solid rgba(242,241,235,0.10);"></div>
+  <div style="position: absolute; top: 430px; left: 20px; right: 20px; display: flex; align-items: baseline;">
+    <h2 style="margin: 0; flex: 1; font-size: 15px; font-weight: 600;">다른 색 방 구경하기</h2>
+    <span style="font-size: 13px; color: #9A9991;">오늘 많이 고른 순</span>
+  </div>
+  <div style="position: absolute; top: 466px; left: 12px; right: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 8px;">
+    <sc-for list="{{ others }}" as="o" hint-placeholder-count="9">
+      <a class="esel-dish" href="Gallery.dc.html" aria-label="{{ o.label }}" style="height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-decoration: none;">
+        <span style="width: 58px; height: 58px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: rgba(242,241,235,0.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55);">
+          <img src="{{ o.src }}" alt="" style="width: 46px; height: 23px; object-fit: contain;">
+        </span>
+        <span style="font-size: 12px; font-weight: 600; color: #C4C3BB;">{{ o.name }}</span>
+      </a>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 0; bottom: 0; width: 393px; height: 110px;">
+    <dc-import name="TabBar" active="color" accent="{{ mark }}" hint-size="393px,110px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { pick: 0 }; }
+  renderVals() {
+    const s = this.state;
+    const C = [
+      ['카멜', '/_blob/9cd73ddfdf92d5c83c2e5f544f400250', '#C1945F'],
+      ['라일락', '/_blob/a732420f8a2433cc765a2cf10a09de4d', '#BBA6D6'],
+      ['올리브', '/_blob/2b44c6f3145b925807edc9dffb39087c', '#6F7445']
+    ];
+    const cands = C.map((c, i) => ({
+      name: c[0], src: c[1], on: s.pick === i, delay: (i * 60) + 'ms',
+      pressed: s.pick === i ? 'true' : 'false',
+      cardBg: s.pick === i ? '#252522' : '#1B1B19',
+      cardRing: s.pick === i ? 'inset 0 0 0 1.5px #F2F1EB' : 'inset 0 0 0 1px rgba(242,241,235,0.10)',
+      pick: () => this.setState({ pick: i })
+    }));
+    const O = [
+      ['파우더 블루', '/_blob/e49201a0b1816ce8bd4861bbcbb7635c'], ['세이지', '/_blob/100a7ebbb6bcf5c29047c671d671162d'],
+      ['버터', '/_blob/3372aff5198aaf241ac0dcc293a20c89'], ['코랄', '/_blob/1fb6a33f38329ad3d9753e1b3b10fb7f'],
+      ['크림', '/_blob/0423b375a1f63ab371213ef0a4757d64'], ['테라코타', '/_blob/cf6ddcdd55139081d74f669bcafda8aa'],
+      ['버건디', '/_blob/2d96fedc276a1922f0afc59948b372e8'], ['차콜', '/_blob/c6e62e91ef54d0537aa69b183c9ee9e7'],
+      ['코발트', '/_blob/43cd4be77b10bedc81963c236eab3ddb']
+    ];
+    const others = O.map((o) => ({ name: o[0], src: o[1], label: o[0] + ' 방 보기' }));
+    return { cands: cands, others: others, mark: C[s.pick][2] };
+  }
+}
+</script>
+</body>
+</html>

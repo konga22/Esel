@@ -38,6 +38,11 @@ void main() {
       await tester.pumpWidget(const EselApp());
       await tester.pumpAndSettle();
       expect(find.byType(IntroScreen), findsOneWidget);
+      // 첫 화면은 로그인 세로 피드. 먼저 둘러보면 오늘의 표지 맛보기가 나온다.
+      expect(find.byKey(const Key('login-feed')), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('먼저 둘러보기'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login-feed')), findsNothing);
 
       await tester.drag(find.byType(ListView), const Offset(0, -700));
       await tester.pumpAndSettle();
@@ -67,4 +72,23 @@ void main() {
       expect(find.byType(OnboardingScreen), findsOneWidget);
     },
   );
+
+  testWidgets('로그인 세로 피드: 이메일로 로그인하면 로그인 시트, 멈춤 버튼은 이름이 바뀐다', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(const EselApp());
+    await tester.pump();
+    expect(find.bySemanticsLabel('사진 줄 멈추기'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('login-feed-pause')));
+    await tester.pump();
+    expect(find.bySemanticsLabel('사진 줄 다시 움직이기'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('이메일로 로그인'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginSheet), findsOneWidget);
+    semantics.dispose();
+  });
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/design/tokens.g.dart';
+import '../../../../core/design/theme.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_pressable.dart';
 import '../../../issue/domain/models/public_issue.dart';
@@ -130,7 +131,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           height: math.max(600.0, media.size.height - 52),
                           chromeTop: chromeTop,
                           leading: _tabs(
-                            cover.inkMasthead ? EselColors.ink : Colors.white,
+                            cover.inkMasthead ? EselTheme.photoInk : Colors.white,
                           ),
                           meta:
                               'Nº ${page.appIssueNumber} · ${page.date.label}',
@@ -169,7 +170,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     MeltingMasthead(
                       controller: _scroll,
                       coverColor: cover.inkMasthead
-                          ? EselColors.ink
+                          ? EselTheme.photoInk
                           : Colors.white,
                       chromeTop: chromeTop,
                       onTapLogo: _toTop,

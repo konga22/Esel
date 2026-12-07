@@ -1,0 +1,527 @@
+{
+ "grid": 24,
+ "stroke": 1.75,
+ "cap": "round",
+ "join": "round",
+ "color": "currentColor",
+ "note": "선택된 상태에서만 -fill 변형을 쓴다. Apple 로그인 버튼의 Apple 로고는 이 세트가 아닌 Apple 공식 로고를 쓴다.",
+ "icons": [
+  {
+   "name": "home",
+   "file": "icons/esel-home.svg",
+   "group": "탭바",
+   "label": "홈",
+   "replaces": [
+    "home_outlined"
+   ]
+  },
+  {
+   "name": "home-fill",
+   "file": "icons/esel-home-fill.svg",
+   "group": "탭바",
+   "label": "홈 (선택)",
+   "replaces": []
+  },
+  {
+   "name": "gallery",
+   "file": "icons/esel-gallery.svg",
+   "group": "탭바",
+   "label": "갤러리 피드",
+   "replaces": [
+    "grid_view_outlined"
+   ]
+  },
+  {
+   "name": "gallery-fill",
+   "file": "icons/esel-gallery-fill.svg",
+   "group": "탭바",
+   "label": "갤러리 피드 (선택)",
+   "replaces": []
+  },
+  {
+   "name": "register",
+   "file": "icons/esel-register.svg",
+   "group": "탭바",
+   "label": "옷 등록",
+   "replaces": [
+    "add (탭바)"
+   ]
+  },
+  {
+   "name": "palette",
+   "file": "icons/esel-palette.svg",
+   "group": "탭바",
+   "label": "색상 변경",
+   "replaces": []
+  },
+  {
+   "name": "palette-fill",
+   "file": "icons/esel-palette-fill.svg",
+   "group": "탭바",
+   "label": "색상 변경 (선택)",
+   "replaces": []
+  },
+  {
+   "name": "me",
+   "file": "icons/esel-me.svg",
+   "group": "탭바",
+   "label": "내 정보",
+   "replaces": [
+    "person_outline"
+   ]
+  },
+  {
+   "name": "me-fill",
+   "file": "icons/esel-me-fill.svg",
+   "group": "탭바",
+   "label": "내 정보 (선택)",
+   "replaces": []
+  },
+  {
+   "name": "heart",
+   "file": "icons/esel-heart.svg",
+   "group": "반응",
+   "label": "좋아요",
+   "replaces": [
+    "favorite_border"
+   ]
+  },
+  {
+   "name": "heart-fill",
+   "file": "icons/esel-heart-fill.svg",
+   "group": "반응",
+   "label": "좋아요 (누름)",
+   "replaces": [
+    "favorite"
+   ]
+  },
+  {
+   "name": "save",
+   "file": "icons/esel-save.svg",
+   "group": "반응",
+   "label": "저장",
+   "replaces": [
+    "bookmark_border"
+   ]
+  },
+  {
+   "name": "save-fill",
+   "file": "icons/esel-save-fill.svg",
+   "group": "반응",
+   "label": "저장 (누름)",
+   "replaces": [
+    "bookmark"
+   ]
+  },
+  {
+   "name": "comment",
+   "file": "icons/esel-comment.svg",
+   "group": "반응",
+   "label": "한 줄",
+   "replaces": [
+    "chat_bubble_outline"
+   ]
+  },
+  {
+   "name": "share",
+   "file": "icons/esel-share.svg",
+   "group": "반응",
+   "label": "공유",
+   "replaces": [
+    "ios_share",
+    "share_outlined"
+   ]
+  },
+  {
+   "name": "people",
+   "file": "icons/esel-people.svg",
+   "group": "반응",
+   "label": "구독 · 친구",
+   "replaces": [
+    "people_outline"
+   ]
+  },
+  {
+   "name": "person-add",
+   "file": "icons/esel-person-add.svg",
+   "group": "반응",
+   "label": "친구 추가",
+   "replaces": [
+    "person_add_outlined"
+   ]
+  },
+  {
+   "name": "back",
+   "file": "icons/esel-back.svg",
+   "group": "방향",
+   "label": "뒤로",
+   "replaces": [
+    "arrow_back_ios_new",
+    "chevron_left",
+    "arrow_back"
+   ]
+  },
+  {
+   "name": "forward",
+   "file": "icons/esel-forward.svg",
+   "group": "방향",
+   "label": "다음 · 들어가기",
+   "replaces": [
+    "chevron_right",
+    "arrow_forward_ios",
+    "arrow_forward"
+   ]
+  },
+  {
+   "name": "up",
+   "file": "icons/esel-up.svg",
+   "group": "방향",
+   "label": "펼치기 · 위",
+   "replaces": [
+    "keyboard_arrow_up"
+   ]
+  },
+  {
+   "name": "down",
+   "file": "icons/esel-down.svg",
+   "group": "방향",
+   "label": "접기 · 아래",
+   "replaces": []
+  },
+  {
+   "name": "to-top",
+   "file": "icons/esel-to-top.svg",
+   "group": "방향",
+   "label": "맨 위로",
+   "replaces": [
+    "arrow_upward"
+   ]
+  },
+  {
+   "name": "close",
+   "file": "icons/esel-close.svg",
+   "group": "방향",
+   "label": "닫기",
+   "replaces": [
+    "close"
+   ]
+  },
+  {
+   "name": "expand",
+   "file": "icons/esel-expand.svg",
+   "group": "방향",
+   "label": "크게 보기",
+   "replaces": [
+    "fullscreen"
+   ]
+  },
+  {
+   "name": "plus",
+   "file": "icons/esel-plus.svg",
+   "group": "동작",
+   "label": "더하기",
+   "replaces": [
+    "add"
+   ]
+  },
+  {
+   "name": "check",
+   "file": "icons/esel-check.svg",
+   "group": "동작",
+   "label": "확인",
+   "replaces": [
+    "check"
+   ]
+  },
+  {
+   "name": "check-circle",
+   "file": "icons/esel-check-circle.svg",
+   "group": "동작",
+   "label": "완료",
+   "replaces": []
+  },
+  {
+   "name": "check-circle-fill",
+   "file": "icons/esel-check-circle-fill.svg",
+   "group": "동작",
+   "label": "완료 (채움)",
+   "replaces": [
+    "check_circle_rounded"
+   ]
+  },
+  {
+   "name": "radio",
+   "file": "icons/esel-radio.svg",
+   "group": "동작",
+   "label": "고르기",
+   "replaces": [
+    "radio_button_unchecked"
+   ]
+  },
+  {
+   "name": "radio-on",
+   "file": "icons/esel-radio-on.svg",
+   "group": "동작",
+   "label": "고름",
+   "replaces": [
+    "radio_button_checked"
+   ]
+  },
+  {
+   "name": "search",
+   "file": "icons/esel-search.svg",
+   "group": "동작",
+   "label": "찾기",
+   "replaces": []
+  },
+  {
+   "name": "more",
+   "file": "icons/esel-more.svg",
+   "group": "동작",
+   "label": "더보기",
+   "replaces": [
+    "more_horiz"
+   ]
+  },
+  {
+   "name": "menu",
+   "file": "icons/esel-menu.svg",
+   "group": "동작",
+   "label": "메뉴",
+   "replaces": [
+    "menu"
+   ]
+  },
+  {
+   "name": "edit",
+   "file": "icons/esel-edit.svg",
+   "group": "동작",
+   "label": "고치기",
+   "replaces": [
+    "edit_outlined"
+   ]
+  },
+  {
+   "name": "trash",
+   "file": "icons/esel-trash.svg",
+   "group": "동작",
+   "label": "지우기",
+   "replaces": [
+    "delete_outline"
+   ]
+  },
+  {
+   "name": "copy",
+   "file": "icons/esel-copy.svg",
+   "group": "동작",
+   "label": "복사",
+   "replaces": [
+    "copy"
+   ]
+  },
+  {
+   "name": "link",
+   "file": "icons/esel-link.svg",
+   "group": "동작",
+   "label": "링크",
+   "replaces": [
+    "link_rounded"
+   ]
+  },
+  {
+   "name": "undo",
+   "file": "icons/esel-undo.svg",
+   "group": "동작",
+   "label": "되돌리기",
+   "replaces": [
+    "undo"
+   ]
+  },
+  {
+   "name": "refresh",
+   "file": "icons/esel-refresh.svg",
+   "group": "동작",
+   "label": "다시 불러오기",
+   "replaces": [
+    "refresh"
+   ]
+  },
+  {
+   "name": "sliders",
+   "file": "icons/esel-sliders.svg",
+   "group": "동작",
+   "label": "조정",
+   "replaces": [
+    "tune"
+   ]
+  },
+  {
+   "name": "tap",
+   "file": "icons/esel-tap.svg",
+   "group": "동작",
+   "label": "눌러서 조정",
+   "replaces": [
+    "touch_app_outlined"
+   ]
+  },
+  {
+   "name": "camera",
+   "file": "icons/esel-camera.svg",
+   "group": "사진",
+   "label": "사진 찍기",
+   "replaces": [
+    "camera_alt_outlined"
+   ]
+  },
+  {
+   "name": "camera-plus",
+   "file": "icons/esel-camera-plus.svg",
+   "group": "사진",
+   "label": "사진 더하기",
+   "replaces": [
+    "add_a_photo_outlined"
+   ]
+  },
+  {
+   "name": "photo",
+   "file": "icons/esel-photo.svg",
+   "group": "사진",
+   "label": "사진 고르기",
+   "replaces": [
+    "photo_library_outlined",
+    "photo_outlined"
+   ]
+  },
+  {
+   "name": "play",
+   "file": "icons/esel-play.svg",
+   "group": "사진",
+   "label": "재생",
+   "replaces": []
+  },
+  {
+   "name": "pause",
+   "file": "icons/esel-pause.svg",
+   "group": "사진",
+   "label": "멈춤",
+   "replaces": []
+  },
+  {
+   "name": "hanger",
+   "file": "icons/esel-hanger.svg",
+   "group": "사진",
+   "label": "착용 정보",
+   "replaces": [
+    "checkroom"
+   ]
+  },
+  {
+   "name": "calendar",
+   "file": "icons/esel-calendar.svg",
+   "group": "사진",
+   "label": "색 달력",
+   "replaces": [
+    "calendar_today_outlined"
+   ]
+  },
+  {
+   "name": "lock",
+   "file": "icons/esel-lock.svg",
+   "group": "상태",
+   "label": "잠김",
+   "replaces": [
+    "lock_outline"
+   ]
+  },
+  {
+   "name": "lock-fill",
+   "file": "icons/esel-lock-fill.svg",
+   "group": "상태",
+   "label": "잠김 (작은 표시)",
+   "replaces": [
+    "lock"
+   ]
+  },
+  {
+   "name": "eye",
+   "file": "icons/esel-eye.svg",
+   "group": "상태",
+   "label": "보이기",
+   "replaces": [
+    "visibility"
+   ]
+  },
+  {
+   "name": "eye-off",
+   "file": "icons/esel-eye-off.svg",
+   "group": "상태",
+   "label": "숨기기",
+   "replaces": [
+    "visibility_off"
+   ]
+  },
+  {
+   "name": "info",
+   "file": "icons/esel-info.svg",
+   "group": "상태",
+   "label": "안내",
+   "replaces": [
+    "info_outline"
+   ]
+  },
+  {
+   "name": "bell",
+   "file": "icons/esel-bell.svg",
+   "group": "상태",
+   "label": "알림",
+   "replaces": [
+    "notifications_outlined"
+   ]
+  },
+  {
+   "name": "shield",
+   "file": "icons/esel-shield.svg",
+   "group": "상태",
+   "label": "개인정보",
+   "replaces": [
+    "shield_outlined"
+   ]
+  },
+  {
+   "name": "flag",
+   "file": "icons/esel-flag.svg",
+   "group": "상태",
+   "label": "신고",
+   "replaces": [
+    "flag_outlined"
+   ]
+  },
+  {
+   "name": "block",
+   "file": "icons/esel-block.svg",
+   "group": "상태",
+   "label": "차단",
+   "replaces": [
+    "block_outlined"
+   ]
+  },
+  {
+   "name": "mail",
+   "file": "icons/esel-mail.svg",
+   "group": "상태",
+   "label": "이메일",
+   "replaces": [
+    "mail_outline"
+   ]
+  },
+  {
+   "name": "device",
+   "file": "icons/esel-device.svg",
+   "group": "상태",
+   "label": "이 기기",
+   "replaces": [
+    "phone_android"
+   ]
+  }
+ ]
+}

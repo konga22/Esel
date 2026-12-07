@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Esel 자세히 보기</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&amp;family=DM+Mono&amp;family=Instrument+Sans:wght@400;600&amp;family=Nanum+Myeongjo&amp;family=Noto+Sans+KR:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#121211}
+a{color:#F2F1EB}a:hover{color:#C4C3BB}
+@keyframes esel-photo-in{from{transform:scale(1.04);opacity:0.6}to{transform:none;opacity:1}}
+@keyframes esel-text-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.esel-photo{animation:esel-photo-in 360ms cubic-bezier(0.32,0.72,0,1) both}
+.esel-text{animation:esel-text-in 300ms cubic-bezier(0.23,1,0.32,1) 140ms both}
+.esel-press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.esel-press:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){.esel-photo,.esel-text{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 393px; height: 852px; overflow: hidden; background: #121211; color: #F2F1EB; font-family: 'Instrument Sans', 'Noto Sans KR', system-ui, sans-serif;">
+  <div style="position: absolute; top: 44px; left: 4px; right: 16px; display: flex; align-items: center; gap: 4px;">
+    <a href="Gallery.dc.html" aria-label="뒤로" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <span style="flex: 1; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 22px;">dana · Nº 038</span>
+    <button class="esel-press" style="height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: #F2F1EB; color: #121211; font: 600 14px 'Instrument Sans', 'Noto Sans KR', sans-serif; cursor: pointer;">구독</button>
+  </div>
+  <div class="esel-text" style="position: absolute; top: 100px; left: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: #C4C3BB;">
+      <img src="/_blob/e49201a0b1816ce8bd4861bbcbb7635c" alt="" style="width: 60px; height: 30px; object-fit: contain;">
+      파우더 블루로 입은 날
+      <span style="margin-left: auto; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 400; color: #9A9991;">02 · 오전 8:12</span>
+    </div>
+    <h1 style="margin: 0; font-family: 'Nanum Myeongjo', serif; font-weight: 400; font-size: 32px; line-height: 1.25; letter-spacing: -0.02em;">난간에 기대서,<br>셔츠 하나로.</h1>
+  </div>
+  <div style="position: absolute; top: 222px; left: 20px; right: 0; display: flex; gap: 8px; overflow: hidden;">
+    <div class="esel-photo" style="position: relative; flex: none; width: 270px; height: 340px; border-radius: 4px; overflow: hidden;">
+      <img src="/_blob/1b35e6c384008536408e110995464b3b" alt="파우더 블루 셔츠를 입은 사람" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+      <span aria-hidden="true" style="position: absolute; left: 132px; top: 168px; width: 12px; height: 12px; border-radius: 9999px; background: #F2F1EB; box-shadow: 0 1px 6px rgba(0,0,0,0.5);"></span>
+      <span aria-hidden="true" style="position: absolute; left: 58px; top: 210px; width: 12px; height: 12px; border-radius: 9999px; background: #F2F1EB; box-shadow: 0 1px 6px rgba(0,0,0,0.5);"></span>
+      <span aria-hidden="true" style="position: absolute; left: 110px; top: 300px; width: 12px; height: 12px; border-radius: 9999px; background: #F2F1EB; box-shadow: 0 1px 6px rgba(0,0,0,0.5);"></span>
+    </div>
+    <img src="/_blob/7890b869d4bc0931e8cf3ed60a1eb7ad" alt="같은 날 다른 각도의 사진" style="flex: none; width: 130px; height: 340px; border-radius: 4px; object-fit: cover;">
+  </div>
+  <div class="esel-text" style="position: absolute; top: 580px; left: 20px; right: 20px; display: flex; flex-direction: column;">
+    <h2 style="margin: 0 0 4px; font-family: 'Nanum Myeongjo', serif; font-weight: 400; font-size: 22px;">착용 정보</h2>
+    <div style="height: 46px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(242,241,235,0.10); font-size: 15px;">
+      <b style="width: 44px; font-weight: 600;">셔츠</b><span style="flex: 1; color: #C4C3BB;">크롭 셔츠 · 직접 줄여 입음</span>
+      <img src="/_blob/e49201a0b1816ce8bd4861bbcbb7635c" alt="" style="width: 44px; height: 22px; object-fit: contain;"><span style="font-size: 13px; color: #9A9991;">파우더 블루</span>
+    </div>
+    <div style="height: 46px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(242,241,235,0.10); font-size: 15px;">
+      <b style="width: 44px; font-weight: 600;">데님</b><span style="flex: 1; color: #C4C3BB;">끈 장식 와이드 · 빈티지</span>
+    </div>
+    <div style="height: 46px; display: flex; align-items: center; gap: 10px; font-size: 15px;">
+      <b style="width: 44px; font-weight: 600;">반지</b><span style="flex: 1; color: #C4C3BB;">물려받음</span>
+    </div>
+  </div>
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 28px; height: 56px; border-radius: 12px; background: #1B1B19; box-shadow: inset 0 0 0 1px rgba(242,241,235,0.18); display: flex; align-items: center; padding: 0 6px 0 16px; gap: 8px;">
+    <label for="oneline" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">한 줄 남기기</label>
+    <input id="oneline" placeholder="한 줄 남기기" style="flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; color: #F2F1EB; font: 400 15px 'Instrument Sans', 'Noto Sans KR', sans-serif; outline: none;">
+    <button class="esel-press" style="height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #F2F1EB; color: #121211; font: 600 15px 'Instrument Sans', 'Noto Sans KR', sans-serif; cursor: pointer;">남기기</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

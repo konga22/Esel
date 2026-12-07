@@ -55,7 +55,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(
         find.byWidgetPredicate(
-          (w) => w is EselPressable && w.semanticsLabel == '스케치북',
+          (w) => w is EselPressable && w.semanticsLabel == '내 정보',
         ),
       );
       await tester.pumpAndSettle();

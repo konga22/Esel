@@ -4,12 +4,16 @@ import '../../../../core/design/tokens.g.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/ui/esel_glass.dart';
 import '../../../../core/ui/esel_paint_asset.dart';
+import '../../../../core/ui/esel_pressable.dart';
+import '../../../../core/ui/esel_tab_bar.dart';
 import '../../../issue/domain/models/public_issue.dart';
 import '../../../issue/presentation/canvas_photo.dart';
 import '../../domain/rules/same_color_rule.dart';
 import '../controllers/stand_controller.dart';
 
-/// 팔레트(C4·C8), 10-18 시안 R5-4: 작은 사진 격자가 화면을 채우고 위에는 아무것도 없다.
+/// 갤러리 피드(2026-12-03 암실 시안 "Gallery"). 위에 제목과 칩(오늘의 색 · 전체 · 구독),
+/// 아래 2줄 모자이크(사진만, 확대 흉내 영상 칸은 12-03 사용자 피드백으로 뺐다).
+/// 팔레트(C4·C8) 10-18 규칙은 그대로:
 /// 캡슐 위 둥근 버튼이 지금 보는 것(추천 물감 세 점 · 구독 얼굴 · 색 물감)을 보여 주고,
 /// 누르면 엄지 둘레로 부채가 펼쳐진다: 반지름 80 추천·구독, 142 내 후보 3색(올리기 전 자물쇠),
 /// 202 많이 고른 색 5개. "모든 색"은 목록 시트. 칸은 사진과 얼굴 연출만(사인 뒤로만 사인).
@@ -19,6 +23,9 @@ class StandScreen extends StatefulWidget {
   final String? viewerId;
   final void Function(PublicIssue) onSelectCover;
   final VoidCallback onMakeTodayIssue;
+
+  /// 부채의 추천 원을 누르면 색상 변경 탭으로(12-03 사용자 결정).
+  final VoidCallback? onOpenColorChange;
   const StandScreen({
     super.key,
     required this.controller,
@@ -26,6 +33,7 @@ class StandScreen extends StatefulWidget {
     this.viewerId,
     required this.onSelectCover,
     required this.onMakeTodayIssue,
+    this.onOpenColorChange,
   });
   @override
   State<StandScreen> createState() => _StandScreenState();
@@ -108,11 +116,9 @@ class _StandScreenState extends State<StandScreen> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: c,
     builder: (context, _) {
-      // 캡슐과 같은 계산: 화면 아래 34(홈 인디케이터가 더 높으면 그 위), 높이 60.
-      final capsuleBottom = math.max(
-        34.0,
-        MediaQuery.paddingOf(context).bottom,
-      );
+      // 아래 떠 있는 버튼 기준선. 예전 캡슐(높이 60) 아래 끝 자리로 두어, 버튼들이
+      // 5칸 탭바(2026-12-03) 위 끝에서 10 위에 오게 한다.
+      final capsuleBottom = EselTabBar.topOf(context) - 60;
       final room = c.tab == PaletteTab.colors && c.selected != null;
       return Scaffold(
         backgroundColor: EselColors.paper,
@@ -124,46 +130,16 @@ class _StandScreenState extends State<StandScreen> {
               Positioned.fill(
                 child: Column(
                   children: [
-                    if (room) SafeArea(bottom: false, child: _roomHead()),
+                    SafeArea(
+                      bottom: false,
+                      child: room && !_onMyColor ? _roomHead() : _title(),
+                    ),
+                    _chips(),
                     Expanded(child: _content(room)),
                   ],
                 ),
               ),
-              if (!room)
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: 110,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x52000000), Color(0x00000000)],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               if (_fan) ..._fanLayer(context, box.biggest, capsuleBottom),
-              if (!_fan)
-                Positioned(
-                  right: 86,
-                  bottom: capsuleBottom + 85,
-                  child: EselGlass(
-                    borderRadius: 15,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    height: 30,
-                    child: Center(
-                      child: Text(
-                        _viewLabel,
-                        style: EselTypography.label(fontSize: 13),
-                      ),
-                    ),
-                  ),
-                ),
               Positioned(
                 right: 16,
                 bottom: capsuleBottom + 70,
@@ -230,13 +206,13 @@ class _StandScreenState extends State<StandScreen> {
     }
     final tiles = c.tiles;
     return ListView(
-      padding: const EdgeInsets.only(bottom: 180),
+      padding: EdgeInsets.only(bottom: EselTabBar.topOf(context) + 90),
       children: [
         if (tiles.isEmpty)
           Padding(
             padding: EdgeInsets.fromLTRB(
               24,
-              room ? 24 : MediaQuery.paddingOf(context).top + 60,
+              24,
               24,
               24,
             ),
@@ -250,8 +226,7 @@ class _StandScreenState extends State<StandScreen> {
           _previewRow(tiles.take(3).toList()),
           _blurred(c.selected!, c.shelf!.hiddenCount),
         ] else
-          for (var start = 0; start < tiles.length; start += 5)
-            _block(tiles.skip(start).take(5).toList(), start ~/ 5),
+          _mosaic(tiles),
       ],
     );
   }
@@ -260,7 +235,7 @@ class _StandScreenState extends State<StandScreen> {
     key: ValueKey('palette-cover-${issue.id}'),
     onTap: () => widget.onSelectCover(issue),
     child: Semantics(
-      label: '${issue.masthead}의 스케치북 보기',
+      label: '${issue.masthead}의 캔버스 크게 보기',
       child: CanvasPhoto(issue: issue, thumbnail: true),
     ),
   );
@@ -332,7 +307,7 @@ class _StandScreenState extends State<StandScreen> {
                   width: 300,
                   padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xF2F9F9FB),
+                    color: const Color(0xF2282826),
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(color: EselColors.hairline),
                   ),
@@ -371,43 +346,142 @@ class _StandScreenState extends State<StandScreen> {
     },
   );
 
-  Widget _block(List<PublicIssue> items, int block) => LayoutBuilder(
-    builder: (context, box) {
-      final w = (box.maxWidth - 4) / 3, h = w * 4 / 3;
-      Widget tile(int index, double height) => SizedBox(
-        height: height,
-        child: index >= items.length
-            ? const SizedBox.shrink()
-            : _tile(items[index]),
-      );
-      final columns = [
-        Expanded(
-          child: Column(
-            children: [tile(0, h), const SizedBox(height: 2), tile(2, h)],
+  /// 오늘의 색 칩이 가리키는 방(내가 고른 오늘의 색)을 보고 있는지.
+  bool get _onMyColor =>
+      c.tab == PaletteTab.colors &&
+      c.selected != null &&
+      c.selected == c.preferredColor;
+
+  Widget _title() => SizedBox(
+    height: 56,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text('갤러리 피드', style: EselTypography.heading(fontSize: 30)),
+      ),
+    ),
+  );
+
+  /// 보는 범위 칩: 오늘의 색 · 전체(추천) · 구독. 모서리 8, 높이 38(누르는 영역 48).
+  Widget _chips() {
+    final mine = c.preferredColor;
+    Widget chip(String key, String label, bool on, VoidCallback onTap, {EselPaint? paint}) =>
+        Semantics(
+          selected: on,
+          child: EselPressable(
+            key: ValueKey('gallery-chip-$key'),
+            semanticsLabel: label,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              height: 38,
+              padding: EdgeInsets.fromLTRB(paint == null ? 14 : 8, 0, 14, 0),
+              decoration: BoxDecoration(
+                color: on ? EselColors.ink : null,
+                borderRadius: BorderRadius.circular(8),
+                border: on ? null : Border.all(color: const Color(0x2EF2F1EB)),
+              ),
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (paint != null) EselPaintAsset(paint: paint, width: 34),
+                    Text(
+                      label,
+                      style: EselTypography.label(
+                        fontSize: 15,
+                        color: on ? EselColors.paper : EselColors.sub,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-        Expanded(
-          child: Column(
-            children: [tile(1, h), const SizedBox(height: 2), tile(3, h)],
-          ),
-        ),
-        Expanded(child: tile(4, h * 2 + 2)),
-      ];
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 2),
-        child: Row(
+        );
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          if (mine != null) ...[
+            chip(
+              'today',
+              '오늘의 색 · ${EselPaints.of(mine).nameKo}',
+              _onMyColor,
+              () => _showColor(mine),
+              paint: mine,
+            ),
+            const SizedBox(width: 8),
+          ],
+          chip('all', '전체', c.tab == PaletteTab.recommended, () => _show(PaletteTab.recommended)),
+          const SizedBox(width: 8),
+          chip('subscriptions', '구독', c.tab == PaletteTab.subscriptions, () => _show(PaletteTab.subscriptions)),
+        ],
+      ),
+    );
+  }
+
+  /// 2줄 모자이크. 칸 높이는 시안(왼쪽 270·200·230, 오른쪽 190·280·250)을 폭에 맞춰 늘린다.
+  Widget _mosaic(List<PublicIssue> tiles) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final k = ((box.maxWidth - 6) / 2) / 177.5;
+        const heights = [
+          [270.0, 200.0, 230.0],
+          [190.0, 280.0, 250.0],
+        ];
+        Widget column(int side) => Column(
+          children: [
+            for (var i = side, n = 0; i < tiles.length; i += 2, n++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _galleryTile(
+                  tiles[i],
+                  i,
+                  height: heights[side][n % 3] * k,
+                ),
+              ),
+          ],
+        );
+        return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (block.isOdd) columns[2] else columns[0],
-            const SizedBox(width: 2),
-            columns[1],
-            const SizedBox(width: 2),
-            if (block.isOdd) columns[0] else columns[2],
+            Expanded(child: column(0)),
+            const SizedBox(width: 6),
+            Expanded(child: column(1)),
           ],
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
+
+  Widget _galleryTile(PublicIssue issue, int index, {required double height}) {
+    final calm = MediaQuery.disableAnimationsOf(context);
+    return _TileIn(
+      index: index,
+      calm: calm,
+      child: InkWell(
+        key: ValueKey('palette-cover-${issue.id}'),
+        onTap: () => widget.onSelectCover(issue),
+        child: Semantics(
+          label: '${issue.masthead}의 캔버스 크게 보기',
+          child: SizedBox(
+            height: height,
+            child: ColoredBox(
+              color: EselColors.photo,
+              child: CanvasPhoto(issue: issue, thumbnail: true),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   /// 지금 보는 것: 추천은 물감 세 점, 구독은 구독한 사람 얼굴, 색은 그 색 물감.
   Widget _viewFace() => switch (c.tab) {
@@ -596,12 +670,12 @@ class _StandScreenState extends State<StandScreen> {
         ),
       ),
     );
-    Widget pick(PaletteTab tab, String label, double deg) => item(
+    Widget pick(PaletteTab tab, String label, double deg, {VoidCallback? onTap}) => item(
       key: ValueKey('palette-fan-${tab.name}'),
       p: at(80, deg),
       label: label,
       selected: c.tab == tab,
-      onTap: () => _show(tab),
+      onTap: onTap ?? () => _show(tab),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -634,8 +708,18 @@ class _StandScreenState extends State<StandScreen> {
           ),
         ),
       ),
-      pick(PaletteTab.recommended, '추천', 200),
-      pick(PaletteTab.subscriptions, '구독', 250),
+      // 구독은 위쪽 칩이 맡아 부채에서 뺐다. 추천 원은 색상 변경 탭으로 간다(12-03).
+      pick(
+        PaletteTab.recommended,
+        '추천',
+        225,
+        onTap: widget.onOpenColorChange == null
+            ? null
+            : () {
+                setState(() => _fan = false);
+                widget.onOpenColorChange!();
+              },
+      ),
       for (final (color, p) in colors)
         item(
           key: ValueKey('palette-fan-color-${color.name}'),
@@ -679,5 +763,29 @@ class _StandScreenState extends State<StandScreen> {
         ),
       ),
     ];
+  }
+}
+
+/// 첫 화면의 칸이 차례로 떠오른다(300ms, 40ms씩 늦게). 일곱째 칸부터는 바로 보인다.
+class _TileIn extends StatelessWidget {
+  const _TileIn({required this.index, required this.calm, required this.child});
+  final int index;
+  final bool calm;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (calm || index >= 6) return child;
+    final delay = 40 * index;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 300 + delay),
+      curve: Interval(delay / (300 + delay), 1, curve: const Cubic(0.23, 1, 0.32, 1)),
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(offset: Offset(0, 12 * (1 - t)), child: child),
+      ),
+      child: child,
+    );
   }
 }

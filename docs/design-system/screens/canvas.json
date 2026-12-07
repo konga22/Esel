@@ -1,0 +1,26 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-03T03:20:00Z"},
+  "title": "Esel 암실 화면 시안",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 393, "h": 852, "title": "로그인 · 세로 피드", "is_interactive": true, "radius": 40},
+    "Home.dc.html": {"x": 473, "y": 0, "w": 393, "h": 852, "title": "홈 · 오늘의 표지", "is_interactive": true, "radius": 40},
+    "Gallery.dc.html": {"x": 946, "y": 0, "w": 393, "h": 852, "title": "갤러리 피드 · 영상 · 물감 부채", "is_interactive": true, "radius": 40},
+    "Detail.dc.html": {"x": 1419, "y": 0, "w": 393, "h": 852, "title": "자세히 보기", "is_interactive": true, "radius": 40},
+    "Register.dc.html": {"x": 0, "y": 1272, "w": 393, "h": 852, "title": "옷 등록", "is_interactive": true, "radius": 40},
+    "Color.dc.html": {"x": 473, "y": 1272, "w": 393, "h": 852, "title": "색상 변경 · 물감 접시", "is_interactive": true, "radius": 40},
+    "Me.dc.html": {"x": 946, "y": 1272, "w": 393, "h": 852, "title": "내 정보", "is_interactive": true, "radius": 40},
+    "TabBar.dc.html": {"x": 1419, "y": 1272, "w": 393, "h": 110, "title": "컴포넌트 · 5칸 탭바", "is_interactive": true}
+  },
+  "order": ["Main.dc.html", "Home.dc.html", "Gallery.dc.html", "Detail.dc.html", "Register.dc.html", "Color.dc.html", "Me.dc.html", "TabBar.dc.html"],
+  "notes": {
+    "row1": {"x": 0, "y": -300, "text": "로그인 · 홈 · 갤러리 피드 · 자세히 보기", "kind": "title1", "maxW": 1812},
+    "row2": {"x": 0, "y": 972, "text": "옷 등록 · 색상 변경 · 내 정보 · 탭바", "kind": "title1", "maxW": 1812},
+    "about": {"x": 1892, "y": 0, "w": 360, "text": "Esel 암실 화면 시안 (2026-12-03, 교수님 피드백 4단계 첫 안). 디자인 시스템: Esel 암실. 각 화면의 Play 버튼으로 눌러 볼 수 있다. 탭바로 화면 사이를 오가고, 로그인 화면의 사진 줄은 멈춤 버튼으로 멈춘다. 영상 칸은 실제 영상이 아니라 사진을 천천히 움직여 흉내 냈다. 사람 이름·숫자·날짜는 모두 예시.", "size": "m", "fill": "gray"}
+  },
+  "designSystems": [
+    {"title": "Esel 암실", "namespace": "eseldarkroom", "artifact": "https://claude.ai/artifact/RGowuB6f4FB5uryySkfNqw", "version": "1796265992-5368", "copiedAt": "2026-12-03T03:20:00Z"}
+  ]
+}

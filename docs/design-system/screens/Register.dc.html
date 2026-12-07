@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Esel 옷 등록</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;family=Nanum+Myeongjo&amp;family=Noto+Sans+KR:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#121211}
+a{color:#F2F1EB}a:hover{color:#C4C3BB}
+@keyframes esel-sheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes esel-fade{from{opacity:0}to{opacity:1}}
+.esel-sheet{animation:esel-sheet 360ms cubic-bezier(0.32,0.72,0,1) both}
+.esel-scrim{animation:esel-fade 360ms cubic-bezier(0.32,0.72,0,1) both}
+.esel-press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1),background-color 160ms,color 160ms,opacity 200ms}
+.esel-press:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){.esel-sheet,.esel-scrim{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 393px; height: 852px; overflow: hidden; background: #121211; color: #F2F1EB; font-family: 'Instrument Sans', 'Noto Sans KR', system-ui, sans-serif;">
+  <img src="/_blob/276dd3382b48466bcac2df6213bab434" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 360px; object-fit: cover;">
+  <div class="esel-scrim" aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,0.56);"></div>
+  <section class="esel-sheet" aria-label="옷 등록" style="position: absolute; left: 0; right: 0; bottom: 0; height: 712px; border-radius: 20px 20px 0 0; background: #1B1B19; box-shadow: 0 -8px 32px rgba(0,0,0,0.45); padding: 10px 20px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px;">
+    <span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: rgba(242,241,235,0.18);"></span>
+    <div style="display: flex; align-items: center;">
+      <h1 style="margin: 0; flex: 1; font-family: 'Nanum Myeongjo', serif; font-weight: 400; font-size: 26px; letter-spacing: -0.02em;">옷 등록</h1>
+      <a href="Gallery.dc.html" aria-label="닫기" style="width: 48px; height: 48px; margin-right: -12px; display: flex; align-items: center; justify-content: center;">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </a>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+      <button class="esel-press" onClick="{{ pickCamera }}" style="height: 132px; border: 0; border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font: 600 15px 'Instrument Sans', 'Noto Sans KR', sans-serif; background: {{ camBg }}; color: {{ camFg }}; box-shadow: inset 0 0 0 1px rgba(242,241,235,0.18);">
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M3.5 8.5h3.4L8.7 6h6.6l1.8 2.5h3.4V19h-17z"></path><circle cx="12" cy="13.4" r="3.4"></circle></svg>
+        사진 찍기
+      </button>
+      <button class="esel-press" onClick="{{ pickAlbum }}" style="height: 132px; border: 0; border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font: 600 15px 'Instrument Sans', 'Noto Sans KR', sans-serif; background: {{ albBg }}; color: {{ albFg }}; box-shadow: inset 0 0 0 1px rgba(242,241,235,0.18);">
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect><circle cx="9" cy="10" r="1.8"></circle><path d="M3.5 17l5-4.5 4 3.5 3-2.5 5 4"></path></svg>
+        앨범에서 고르기
+      </button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">어떤 옷인가요?</h2>
+      <div role="group" aria-label="옷 종류" style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="6">
+          <button class="esel-press" onClick="{{ k.pick }}" aria-pressed="{{ k.pressed }}" style="height: 38px; padding: 0 14px; border: 0; border-radius: 8px; cursor: pointer; font: 600 15px 'Instrument Sans', 'Noto Sans KR', sans-serif; background: {{ k.bg }}; color: {{ k.fg }}; box-shadow: {{ k.ring }};">{{ k.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">오늘의 색 옷인가요?</h2>
+      <button class="esel-press" onClick="{{ toggleToday }}" aria-pressed="{{ todayPressed }}" style="align-self: flex-start; height: 48px; padding: 0 16px 0 6px; border: 0; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; font: 600 15px 'Instrument Sans', 'Noto Sans KR', sans-serif; background: {{ todayBg }}; color: {{ todayFg }}; box-shadow: {{ todayRing }};">
+        <img src="/_blob/9cd73ddfdf92d5c83c2e5f544f400250" alt="" style="width: 56px; height: 28px; object-fit: contain;">
+        카멜 옷이에요
+      </button>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #9A9991;">카멜 옷은 착용 정보에 물감 칩으로 표시돼요. 가격과 쇼핑 링크는 남기지 않아요.</p>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;">
+      <button class="esel-press" disabled="{{ notReady }}" style="height: 54px; border: 0; border-radius: 12px; cursor: pointer; font: 600 15px 'Instrument Sans', 'Noto Sans KR', sans-serif; background: {{ goBg }}; color: {{ goFg }};">{{ goLabel }}</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { src: '', kind: -1, today: false }; }
+  renderVals() {
+    const s = this.state;
+    const labels = ['셔츠', '바지', '원피스', '아우터', '니트', '신발', '가방'];
+    const kinds = labels.map((label, i) => ({
+      label: label,
+      pressed: s.kind === i ? 'true' : 'false',
+      bg: s.kind === i ? '#F2F1EB' : 'transparent',
+      fg: s.kind === i ? '#121211' : '#C4C3BB',
+      ring: s.kind === i ? 'none' : 'inset 0 0 0 1px rgba(242,241,235,0.18)',
+      pick: () => this.setState({ kind: i })
+    }));
+    const ready = s.src !== '' && s.kind >= 0;
+    return {
+      kinds: kinds,
+      pickCamera: () => this.setState({ src: 'camera' }),
+      pickAlbum: () => this.setState({ src: 'album' }),
+      camBg: s.src === 'camera' ? '#F2F1EB' : '#252522',
+      camFg: s.src === 'camera' ? '#121211' : '#F2F1EB',
+      albBg: s.src === 'album' ? '#F2F1EB' : '#252522',
+      albFg: s.src === 'album' ? '#121211' : '#F2F1EB',
+      toggleToday: () => this.setState({ today: !s.today }),
+      todayPressed: s.today ? 'true' : 'false',
+      todayBg: s.today ? '#F2F1EB' : 'transparent',
+      todayFg: s.today ? '#121211' : '#C4C3BB',
+      todayRing: s.today ? 'none' : 'inset 0 0 0 1px rgba(242,241,235,0.18)',
+      notReady: !ready,
+      goBg: ready ? '#F2F1EB' : '#252522',
+      goFg: ready ? '#121211' : '#5E5D58',
+      goLabel: ready ? '옷장에 넣기' : '사진과 종류를 골라 주세요'
+    };
+  }
+}
+</script>
+</body>
+</html>

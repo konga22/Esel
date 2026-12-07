@@ -9,20 +9,20 @@ export 'legacy_tokens.dart';
 
 /// Core color tokens from harness.json
 abstract final class EselColors {
-  static const Color paper = Color(0xFFF9F9FB); // #F9F9FB
-  static const Color ink = Color(0xFF292A27); // #292A27
-  static const Color muted = Color(0xFF71736C); // #71736C
-  static const Color hairline = Color(0xFFE0E1DC); // #E0E1DC
-  static const Color sub = Color(0xFF55574F); // #55574F
-  static const Color line = Color(0xFFD8D9D3); // #D8D9D3
-  static const Color photo = Color(0xFFEDEEEA); // #EDEEEA
-  static const Color error = Color(0xFFB3261E); // #B3261E
+  static const Color paper = Color(0xFF1E1E1C); // #1E1E1C
+  static const Color ink = Color(0xFFF2F1EB); // #F2F1EB
+  static const Color muted = Color(0xFF9A9991); // #9A9991
+  static const Color hairline = Color(0xFF333331); // #333331
+  static const Color sub = Color(0xFFC4C3BB); // #C4C3BB
+  static const Color line = Color(0xFF444442); // #444442
+  static const Color photo = Color(0xFF282826); // #282826
+  static const Color error = Color(0xFFFF8A7A); // #FF8A7A
   static const Color dot = Color(0xFFAE8775); // #AE8775
 }
 
 /// Glass effect tokens
 abstract final class EselGlassTokens {
-  static const Color background = Color(0x94F9F9FB); // rgba(249,249,251,0.58)
+  static const Color background = Color(0xB8282826); // rgba(40,40,38,0.72)
   static const double blurSigma = 22.0;
   static const double saturate = 1.6;
   static const Color fallback = EselColors.paper;

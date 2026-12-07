@@ -77,7 +77,7 @@ void main() {
     );
 
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('스케치북'));
+    await tester.tap(find.bySemanticsLabel('내 정보'));
     await tester.pumpAndSettle();
     // 마이페이지 격자 → 세로 목록 → 반응 보기.
     await tester.tap(find.byKey(const ValueKey('my-canvas-own-1')));
@@ -100,21 +100,33 @@ void main() {
     // 홈을 거쳐 팔레트로 간다.
     await tester.tap(find.bySemanticsLabel('홈'));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('팔레트'));
+    await tester.tap(find.bySemanticsLabel('갤러리 피드'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('palette-cover-selin-2026-09-06')),
       180,
+      // 갤러리 피드에는 가로 칩 목록도 있어 세로 목록을 집어 준다.
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ).first,
     );
     await tester.tap(
       find.byKey(const ValueKey('palette-cover-selin-2026-09-06')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('자세히 보기').first);
+    // 갤러리 칸은 세로 넘김 보기(쇼츠 배치)로 열리고, 오른쪽 "한 줄"이 자세히 보기를 연다.
+    expect(find.byKey(const Key('gallery-shorts')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shorts-line')).first);
     await tester.pumpAndSettle();
     expect(find.byType(IssueBottomSheet), findsOneWidget);
     expect(find.textContaining('나에게만 보여요'), findsNothing);
-    expect(find.text('좋아요'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(IssueBottomSheet),
+        matching: find.text('좋아요'),
+      ),
+      findsNothing,
+    );
     semantics.dispose();
   });
 }
