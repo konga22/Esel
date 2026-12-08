@@ -976,7 +976,7 @@
       "errors": ["NOT_FOUND"],
       "contracts": ["P01", "P02", "P18"],
       "test": "test/contracts/share.e2e-spec.ts",
-      "status": "todo"
+      "status": "done"
     },
 
     {
