@@ -52,7 +52,7 @@ docker compose up -d --build api
 
 ## 현재 구현된 API
 
-`api-contract.json` 기준 라우트는 63개이고 그중 62개가 구현되어 있습니다(진행 중 `doing` 0개). 미구현(`todo`)은 공유 표지 웹 페이지 `GET /api/share-links/:token/page` 1개입니다(2026-12-02 약속 추가, DEV-18).
+`api-contract.json` 기준 라우트는 63개이고 모두 구현되어 있습니다(진행 중 `doing` 0개, 미구현 `todo` 0개). 마지막으로 공유 표지 웹 페이지 `GET /api/share-links/:token/page`를 구현했습니다(2026-12-07, DEV-18).
 
 | 방법     | 주소                                    | 하는 일                                                           |
 | -------- | --------------------------------------- | ----------------------------------------------------------------- |
@@ -110,6 +110,7 @@ docker compose up -d --build api
 | `POST`   | `/api/twins/:id/publish`                | 두 사람의 명시적 동의가 모인 트윈 공동 발행                       |
 | `POST`   | `/api/share-links`                      | 볼 수 있는 표지 또는 공동 공개된 트윈의 공유 토큰 생성            |
 | `GET`    | `/api/share-links/:token`               | 로그인 여부에 맞춰 공개 권한을 다시 검사하고 공유 내용 조회       |
+| `GET`    | `/api/share-links/:token/page`          | 앱 없는 사람이 브라우저로 여는 읽기 전용 표지 HTML(표지만)        |
 | `POST`   | `/api/issues/:id/reports`               | 볼 수 있는 표지 신고 접수                                         |
 | `POST`   | `/api/issues/:id/lines/:lineId/reports` | 볼 수 있는 독자 한 줄 신고 접수                                   |
 | `POST`   | `/api/users/:masthead/block`            | 사용자를 차단하고 콘텐츠 노출 중지                                |
