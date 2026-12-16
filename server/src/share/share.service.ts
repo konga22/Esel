@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateShareLinkDto } from './dto/create-share-link.dto.js';
 import { ShareLinkDto } from './dto/share-link.dto.js';
 import {
+  canShowOnWeb,
   renderSharedIssuePage,
   renderUnavailablePage,
 } from './share-page.render.js';
@@ -149,7 +150,12 @@ export class ShareService {
   async page(token: string): Promise<{ status: 200 | 404; html: string }> {
     try {
       const shared = await this.open(null, token);
-      if (shared.kind !== 'ISSUE' || !shared.issue) {
+      // 트윈(이번 범위 밖)과 '사인 뒤로' 표지(웹에서 얼굴이 드러날 수 있음, P15)는 다른 볼 수 없는 링크와 같은 404다.
+      if (
+        shared.kind !== 'ISSUE' ||
+        !shared.issue ||
+        !canShowOnWeb(shared.issue)
+      ) {
         return { status: 404, html: renderUnavailablePage() };
       }
       return { status: 200, html: renderSharedIssuePage(shared.issue) };

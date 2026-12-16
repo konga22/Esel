@@ -24,6 +24,16 @@ const UUID_PATTERN =
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/**
+ * 웹 페이지로 보여 줘도 되는 표지인지(P15).
+ * '사인 뒤로'(BEHIND_LOGO)는 사진에 합성되지 않고, 앱이 얼굴 위에 사인 글자를 겹쳐 그려서 가린다.
+ * 웹은 앱과 같은 위치·글꼴로 사인을 그린다고 장담할 수 없어 얼굴이 드러날 수 있으므로 보여 주지 않는다.
+ * 앱이 사인까지 사진에 합성해 올리게 되면 이 조건을 풀 수 있다.
+ */
+export function canShowOnWeb(issue: Pick<SharedIssueDto, 'faceCrop'>): boolean {
+  return issue.faceCrop !== 'BEHIND_LOGO';
+}
+
 /** 페이지 응답에 함께 붙이는 헤더. 컨트롤러가 200·404 모두에 쓴다. */
 export const SHARE_PAGE_HEADERS: Readonly<Record<string, string>> = {
   'Content-Type': 'text/html; charset=utf-8',

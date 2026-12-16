@@ -1,4 +1,5 @@
 import {
+  canShowOnWeb,
   escapeHtml,
   formatServiceDate,
   renderSharedIssuePage,
@@ -84,5 +85,11 @@ describe('공유 표지 페이지 HTML', () => {
     const html = renderUnavailablePage();
     expect(html).toContain('볼 수 없는 표지예요');
     expect(html).not.toMatch(/잠긴|삭제|트윈/);
+  });
+
+  it('canShowOnWeb(P15): 사인 뒤로 표지만 웹에서 보여 주지 않는다', () => {
+    expect(canShowOnWeb({ faceCrop: 'BEHIND_LOGO' })).toBe(false);
+    expect(canShowOnWeb({ faceCrop: 'ORIGINAL' })).toBe(true);
+    expect(canShowOnWeb({ faceCrop: 'BELOW_NECK' })).toBe(true);
   });
 });

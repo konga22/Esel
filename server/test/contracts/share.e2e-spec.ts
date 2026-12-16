@@ -326,6 +326,33 @@ describe('DEV-18 공유', () => {
     await openPage(link.body.token, 404);
   });
 
+  it('합격 기준(P15): 사인 뒤로 표지는 웹에서 얼굴이 드러날 수 있어 404, 그대로·목 아래 표지는 200', async () => {
+    const owner = await signup('page-face');
+    const pages: Record<string, number> = {};
+    for (const [index, faceCrop] of (
+      ['BEHIND_LOGO', 'ORIGINAL', 'BELOW_NECK'] as const
+    ).entries()) {
+      const target = await issue(owner.id, {
+        date: new Date(`2020-02-0${index + 1}T00:00:00.000Z`),
+        issueNumber: index + 1,
+      });
+      await prisma.issue.update({
+        where: { id: target.id },
+        data: { faceCrop },
+      });
+      const token = await shareIssue(owner.token, target.id);
+      const response = await request(app.getHttpServer()).get(
+        `/api/share-links/${token}/page`,
+      );
+      pages[faceCrop] = response.status;
+      if (faceCrop === 'BEHIND_LOGO') {
+        expect(response.text).toContain('볼 수 없는 표지예요');
+        expect(response.text).not.toContain('/api/media/');
+      }
+    }
+    expect(pages).toEqual({ BEHIND_LOGO: 404, ORIGINAL: 200, BELOW_NECK: 200 });
+  });
+
   it('합격 기준: 볼 수 없는 링크는 JSON 오류가 아니라 "볼 수 없는 표지예요" HTML이고, 잠김·삭제를 구분하지 않음', async () => {
     const owner = await signup('page-same');
     const deleted = await pastIssue(owner.id);
